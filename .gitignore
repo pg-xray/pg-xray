@@ -1,0 +1,34 @@
+# Build output
+/dist/
+/server/target/
+/extension/target/
+/extension/out/
+target/
+*.rpm
+*.deb
+*.tar.gz
+
+# Local data from development runs (accounts, settings, audit log)
+/server/data/
+data/
+
+# Secrets and local configuration
+.env
+*.env.local
+*.pem
+*.key
+license-pubkey.txt
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*~
+
+# macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.pyc
