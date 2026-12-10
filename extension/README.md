@@ -93,7 +93,7 @@ GRANT EXECUTE ON FUNCTION pg_reload_conf() TO xray_mon;
 설치 후 수집기와 함수가 제대로 도는지 확인합니다(슈퍼유저).
 
 ```bash
-sudo -u postgres PGURI=postgres:///postgres ./scripts/verify.sh
+sudo -u postgres PGURI=postgres:///postgres bash scripts/verify.sh
 ```
 
 `scripts/load.sh`는 판정을 확인할 때 쓰는 시험 부하입니다(`lock`, `cpu`, `temp`, `idle`, `all`). 운영 DB에서는 쓰지 마세요.
@@ -118,7 +118,7 @@ sudo -u postgres sh scripts/load.sh lock
 `pg_config`는 대상 PostgreSQL의 것을 줍니다(Debian/Ubuntu: `/usr/lib/postgresql/18/bin/pg_config`, PGDG RPM: `/usr/pgsql-18/bin/pg_config`).
 
 ```bash
-scripts/build.sh /usr/lib/postgresql/18/bin/pg_config
+bash scripts/build.sh /usr/lib/postgresql/18/bin/pg_config
 ```
 
 처음에는 cargo-pgrx 설치까지 해서 10–15분 걸립니다. 결과는 `out/pg18/`에 생깁니다. PostgreSQL 15·17·19도 빌드되지만 실제 서버 검증은 16·18만 했습니다. 시험 서버에 올려 보려면 `pg_xray.so`를 `pg_config --pkglibdir`에, `.control`과 `.sql` 파일을 `pg_config --sharedir`의 `extension/`에 복사합니다.

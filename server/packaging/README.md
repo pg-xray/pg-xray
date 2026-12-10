@@ -28,28 +28,28 @@ pg-xray/
 ## 1. 빌드 환경 이미지 (한 번)
 
 ```bash
-server/build.sh images
+bash server/build.sh images
 ```
 
 OS 7종(el8, el9, el10, debian12, debian13, ubuntu22.04, ubuntu24.04)과 아키텍처 2종(amd64, arm64)으로 이미지 14개를 만듭니다. 이미지 이름은 `pg-xray-build:<OS>-<아키텍처>`입니다.
 아키텍처는 `docker build --platform linux/<아키텍처>`로 고르며, 호스트와 다른 아키텍처는 에뮬레이션으로 돌아 훨씬 느립니다.
 
 ```bash
-server/build.sh images --os el9,ubuntu24.04 --arch amd64     # 일부만
+bash server/build.sh images --os el9,ubuntu24.04 --arch amd64     # 일부만
 ```
 
 ```bash
-server/build.sh images --pg 16,17,18                         # 포함할 PostgreSQL 주 버전 (기본 16,18)
+bash server/build.sh images --pg 16,17,18                         # 포함할 PostgreSQL 주 버전 (기본 16,18)
 ```
 
 이미지를 다른 기계(폐쇄망 등)로 옮길 때:
 
 ```bash
-server/build.sh save-images /media/usb/images
+bash server/build.sh save-images /media/usb/images
 ```
 
 ```bash
-server/build.sh load-images /media/usb/images
+bash server/build.sh load-images /media/usb/images
 ```
 
 `server/build.sh list`로 어떤 이미지가 있는지 봅니다.
@@ -57,7 +57,7 @@ server/build.sh load-images /media/usb/images
 ## 2. 소스 묶음 (버전마다)
 
 ```bash
-server/build.sh bundle --out dist
+bash server/build.sh bundle --out dist
 ```
 
 현재 커밋(HEAD)으로 `dist/src/pg-xray-<버전>-src.tar.gz`를 만듭니다. 커밋하지 않은 변경은 들어가지 않습니다.
@@ -66,7 +66,7 @@ server/build.sh bundle --out dist
 ## 3. 패키지
 
 ```bash
-server/build.sh package --out dist --src dist/src/pg-xray-0.1.0-src.tar.gz
+bash server/build.sh package --out dist --src dist/src/pg-xray-0.1.0-src.tar.gz
 ```
 
 - `--src`를 빼면 HEAD로 소스 묶음을 먼저 만듭니다.

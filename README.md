@@ -44,11 +44,11 @@ sudo systemctl enable --now pg-xray
 도커(buildx 포함)와 git만 있으면 됩니다. 확장 패키지도 함께 만듭니다. OS(el8·9·10, Debian 12·13, Ubuntu 22.04·24.04)와 아키텍처(amd64, arm64)별로 `<출력>/<아키텍처>/<OS>/`에 놓입니다.
 
 ```bash
-./server/build.sh images
+bash ./server/build.sh images
 ```
 
 ```bash
-./server/build.sh package --out dist --os el9
+bash ./server/build.sh package --out dist --os el9
 ```
 
 자세한 옵션은 [server/packaging/README.md](server/packaging/README.md)에 있습니다.

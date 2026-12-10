@@ -79,7 +79,7 @@ build_images() {
 
 need_image() {
     docker image inspect "$(tag "$1" "$2")" >/dev/null 2>&1 ||
-        die "image $(tag "$1" "$2") is missing: server/build.sh images --os $1 --arch $2"
+        die "image $(tag "$1" "$2") is missing: bash server/build.sh images --os $1 --arch $2"
 }
 
 version() { sed -n 's/^version = "\(.*\)"/\1/p' "$1" | head -1; }

@@ -56,17 +56,17 @@ sudo systemctl enable --now pg-xray
 도커만 있으면 됩니다. 빌드 환경 이미지는 버전과 무관하게 OS·아키텍처별로 한 번 만들어 두고, 버전마다 소스 묶음을 넣어 패키지를 만듭니다.
 
 ```bash
-./build.sh images
+bash ./build.sh images
 ```
 
 ```bash
-./build.sh --out /srv/packages
+bash ./build.sh --out /srv/packages
 ```
 
 - 결과는 `/srv/packages/<아키텍처>/<OS>/`에 서버 패키지 하나와 PostgreSQL 주 버전별 확장 패키지, `SHA256SUMS`로 놓입니다.
 - `--os el9,debian12`, `--arch amd64`, `--pg 18`로 일부만 만들 수 있습니다. 다른 아키텍처는 `--platform` 에뮬레이션으로 빌드합니다.
 - 도커 메모리가 8GB 이하면 `--jobs 2`(4GB면 `--jobs 1`)로 동시 컴파일 수를 줄입니다. 그렇지 않으면 빌드가 멈출 수 있습니다.
-- 오프라인 반입: `./build.sh save-images DIR`로 이미지를, `./build.sh bundle --out DIR`로 소스 묶음을 만들어 옮긴 뒤 `load-images`와 `--src`로 씁니다.
+- 오프라인 반입: `bash build.sh save-images DIR`로 이미지를, `bash build.sh bundle --out DIR`로 소스 묶음을 만들어 옮긴 뒤 `load-images`와 `--src`로 씁니다.
 
 자세한 내용은 [packaging/README.md](packaging/README.md)에 있습니다.
 

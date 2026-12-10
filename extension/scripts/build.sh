@@ -9,11 +9,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${CARGO_TARGET_DIR:-}" ] || unset CARGO_TARGET_DIR
 PG_CONFIG="${1:-${PG_CONFIG:-$(command -v pg_config || true)}}"
-[ -n "$PG_CONFIG" ] && [ -x "$PG_CONFIG" ] || { echo "usage: scripts/build.sh /path/to/pg_config   (PostgreSQL 16 or 18)"; exit 1; }
+[ -n "$PG_CONFIG" ] && [ -x "$PG_CONFIG" ] || { echo "usage: bash scripts/build.sh /path/to/pg_config   (PostgreSQL 16 or 18)"; exit 1; }
 PGV="$("$PG_CONFIG" --version | grep -oE '[0-9]+' | head -1)"
 case "$PGV" in
     16 | 18) ;;
-    15 | 17 | 19) echo "note: PostgreSQL $PGV builds but is not verified on a real server yet: run scripts/verify.sh after installing" ;;
+    15 | 17 | 19) echo "note: PostgreSQL $PGV builds but is not verified on a real server yet: run bash scripts/verify.sh after installing" ;;
     *) echo "PostgreSQL $PGV is not supported (15 to 19)"; exit 1 ;;
 esac
 command -v cargo >/dev/null || { echo "Rust is missing: https://rustup.rs"; exit 1; }
