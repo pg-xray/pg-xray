@@ -1,0 +1,5 @@
+comment = 'PG X-Ray collector: wait events, per-process CPU and engine statistics in a shared-memory ring'
+default_version = '@CARGO_VERSION@'
+module_pathname = '$libdir/pg_xray'
+relocatable = false
+superuser = true

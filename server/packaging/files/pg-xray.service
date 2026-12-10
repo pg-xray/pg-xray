@@ -1,0 +1,36 @@
+[Unit]
+Description=PG X-Ray PostgreSQL bottleneck monitor
+Documentation=file:///usr/share/doc/pg-xray/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pg-xray
+Group=pg-xray
+EnvironmentFile=/etc/pg-xray/pg-xray.env
+ExecStart=/usr/bin/pg-xray
+Restart=on-failure
+RestartSec=5
+# The accounts file is re-read live; a reload only re-reads the collector settings.
+WorkingDirectory=/var/lib/pg-xray
+StateDirectory=pg-xray
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/pg-xray
+ReadOnlyPaths=/etc/pg-xray
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

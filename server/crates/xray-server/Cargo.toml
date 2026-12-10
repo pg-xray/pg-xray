@@ -1,0 +1,48 @@
+[package]
+name = "xray-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The library is the whole server; the binary runs it as is. The Pro edition (pro-server) links
+# the same library with its addon.
+[lib]
+name = "xray_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pg-xray"
+path = "src/main.rs"
+
+[dependencies]
+xray-protocol = { path = "../xray-protocol" }
+axum = { version = "0.7", features = ["ws"] }
+rust-embed = { version = "8", features = ["mime-guess"] }
+tokio.workspace = true
+tokio-postgres = "0.7"
+ndarray.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+tokio-postgres-rustls = "0.14.0"
+rustls-native-certs = "0.8.5"
+rustls-pemfile = "2.2.0"
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+argon2 = { version = "0.5", features = ["std"] }
+rand = "0.8"
+libc = "0.2"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+hyper-util = { version = "0.1.21", features = ["server-auto", "tokio", "service"] }
+hyper = "1"
+tower-service = "0.3"
+sha2 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "json"] }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls", "hostname"] }
+
+[build-dependencies]
+xray-langc = { path = "../xray-langc" }
+serde_json.workspace = true

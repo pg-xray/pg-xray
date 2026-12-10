@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/xray-protocol",
+    "crates/xray-langc",
+    "crates/xray-server",
+]
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ndarray = "0.16"
+tokio = { version = "1.40", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1.0"
+
+# Release (package) builds: one optimisation unit with link-time optimisation, no symbols.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+# Keep line tables for our crates only (dependency debug info makes debug builds huge).
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

@@ -1,0 +1,10 @@
+[package]
+name = "xray-langc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+toml = "0.9"
+serde_json.workspace = true

@@ -1,0 +1,6 @@
+PG X-Ray extension (pg_xray)
+Copyright 2026 PG X-Ray Community
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Third-party components linked into pg_xray.so are listed, with their licences,
+in THIRD_PARTY_NOTICES.txt.

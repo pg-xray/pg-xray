@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PG X-Ray</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <span class="logo"><i class="lgm"></i>PG X-Ray</span>
+  <span class="inst" id="inst" data-l="page.inst"></span>
+  <span class="badge hidden" id="edition">PRO</span>
+  <span class="badge demo hidden" id="demoB" data-l="page.demob"></span>
+  <nav class="ibar hidden" id="instBar"></nav>
+  <button class="k" id="kbtn" data-la="page.kbtn_arialabel"><span data-l="page.span"></span><kbd>⌘K</kbd></button>
+  <div class="seg vseg" id="viewSeg" role="group" data-la="page.viewseg_arialabel"><button class="btn" data-view="map" data-lt="page.map_title" data-l="page.map"></button><button class="btn" data-view="graph" data-lt="page.graph_title" data-l="page.graph"></button></div>
+  <div class="pop tp" id="tp">
+    <button class="popb tpb" id="tpBtn" aria-haspopup="true" data-lt="page.tp_title"><span class="state" id="state"><i></i><span id="stateT" data-l="page.statet"></span></span><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="popd" id="tpD" role="menu"></div>
+  </div>
+  <div class="pop um hidden" id="um">
+    <button class="popb umb" id="umBtn" aria-haspopup="true" data-la="page.um_arialabel"><span class="av" id="umAv">◐</span></button>
+    <div class="popd" id="umD" role="menu">
+      <div class="umh"><span class="badge hidden" id="userB"></span></div>
+      <button class="btn hidden" id="logout" data-l="page.logout"></button>
+    </div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="side" id="side" data-la="page.nav_arialabel">
+    <button class="nv" data-go="dash" data-lt="page.nav_dash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-l="page.nav_dash"></span></button>
+    <button class="nv" data-go="sv" data-lt="page.nav_sv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-l="page.nav_sv"></span></button>
+    <button class="nv" data-go="n" data-lt="page.nav_n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg><span data-l="page.nav_n"></span></button>
+    <button class="nv" data-go="h" id="tabH" data-lt="page.nav_h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9-10A5 5 0 0 1 12 6a5 5 0 0 1 9 5c-1.5 5.4-9 10-9 10z"/><path d="M7.5 12h2.5l1.5-3 2 5 1.5-2h2"/></svg><span data-l="page.nav_h"></span></button>
+    <button class="nv" data-go="d" data-lt="page.nav_d"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span data-l="page.nav_d"></span></button>
+    <button class="nv hidden" data-go="p" id="tabP" data-lt="page.nav_p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14h3M13.5 14h3M7.5 17.5h3"/></svg><span data-l="page.nav_p"></span></button>
+    <span class="sp"></span>
+    <button class="nv" data-go="g" data-lt="page.nav_g"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-l="page.nav_g"></span></button>
+  </nav>
+<section class="ov hidden" id="ov"></section>
+<div class="stage" id="stage">
+  <section class="hud find" id="find" aria-live="polite"></section>
+  <div class="wrap" id="wrap"><canvas id="scan" data-la="page.scan_arialabel"></canvas></div>
+  <section class="sv" id="sv"></section>
+  <aside class="hud insp" id="insp">
+    <div class="hostb" id="host" data-la="page.host_arialabel"></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+  <div class="tr2" id="tr2">
+    <button class="ib" id="play" data-la="page.play_arialabel"></button>
+    <button class="btn" id="spd" data-la="page.spd_arialabel">1×</button>
+    <div id="tlBox"><canvas id="tl" data-la="page.tl_arialabel"></canvas></div>
+    <span class="when" id="when"></span>
+    <button class="btn" id="live" data-l="page.statet"></button>
+  </div>
+  <main class="page" id="page"></main>
+</div>
+</div>
+<div class="pal" id="pal" role="dialog" data-la="page.pal_arialabel"><div class="pbox"><input id="pin" data-lp="page.pin_placeholder" autocomplete="off"><ul id="plist"></ul></div></div>
+<div class="note" id="note" role="status"></div>
+<script src="lang.js"></script>
+<script src="i18n.js"></script>
+<script src="sess.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

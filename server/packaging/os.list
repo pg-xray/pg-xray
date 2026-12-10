@@ -1,0 +1,8 @@
+# <os id>  <Dockerfile>   <build args>                  Package kind
+el8        el             EL=8                          rpm
+el9        el             EL=9                          rpm
+el10       el             EL=10                         rpm
+debian12   deb            BASE=debian:12,OS=debian12    deb
+debian13   deb            BASE=debian:13,OS=debian13    deb
+ubuntu22.04 deb           BASE=ubuntu:22.04,OS=ubuntu22.04 deb
+ubuntu24.04 deb           BASE=ubuntu:24.04,OS=ubuntu24.04 deb

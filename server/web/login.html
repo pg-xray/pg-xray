@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-l="loginpage.title"></title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="login-page">
+  <form id="login-form" class="login-card" autocomplete="on">
+    <h1>PG X-Ray</h1>
+    <label><span data-l="loginpage.label"></span> <input id="user" name="username" autocomplete="username" required autofocus /></label>
+    <label><span data-l="loginpage.label_2"></span> <input id="password" name="password" type="password" autocomplete="current-password" required /></label>
+    <button class="btn" type="submit" data-l="loginpage.button"></button>
+    <p id="login-error" class="login-error" role="alert"></p>
+  </form>
+  <form id="setup-form" class="login-card hidden" autocomplete="off">
+    <h1 data-l="loginpage.h1"></h1>
+    <p class="login-help" data-lh="loginpage.setup_help"></p>
+    <label><span data-l="loginpage.label_3"></span> <input id="code" placeholder="XXXX-XXXX-XXXX" required /></label>
+    <label><span data-l="loginpage.label_4"></span> <input id="suser" autocomplete="username" required /></label>
+    <label><span data-l="loginpage.label_5"></span> <input id="spass" type="password" autocomplete="new-password" minlength="10" required /></label>
+    <label><span data-l="loginpage.label_6"></span> <input id="spass2" type="password" autocomplete="new-password" minlength="10" required /></label>
+    <button class="btn" type="submit" data-l="loginpage.button_2"></button>
+    <p id="setup-error" class="login-error" role="alert"></p>
+  </form>
+  <script src="lang.js"></script>
+  <script src="i18n.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>
