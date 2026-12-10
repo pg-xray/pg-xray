@@ -10,7 +10,7 @@ PostgreSQL의 DB 시간이 어디에 쓰이는지(CPU, I/O, 락, WAL 등) 보고
 | 폴더 | 무엇 | 어디에 |
 |---|---|---|
 | [`extension/`](extension/) | 수집 확장 `pg_xray` (PostgreSQL 16·18, 15·17·19는 빌드만 확인) | 감시할 **DB 서버** |
-| [`server/`](server/) | 모니터링 서버 `pg-xray` (패키지와 실행 파일 이름이 같음, 실행 파일 하나에 웹 화면 포함, 5대까지) | 아무 리눅스 기계(DB 서버와 같아도 됨) |
+| [`server/`](server/) | 모니터링 서버 `pg-xray` (패키지와 실행 파일 이름이 같음, 실행 파일 하나에 웹 화면 포함, 5대까지) | 아무 리눅스 머신(DB 서버와 같아도 됨) |
 
 ## 설치
 
@@ -55,7 +55,7 @@ bash ./server/build.sh package --out dist --os el9
 
 자세한 옵션은 [server/packaging/README.md](server/packaging/README.md)에 있습니다.
 
-## 부하를 걸어 판정 보기
+## 테스트 부하를 걸고 모니터링하기
 
 PostgreSQL 슈퍼유저로 접속할 수 있는 곳에서 실행하고, 그동안 화면을 봅니다.
 
