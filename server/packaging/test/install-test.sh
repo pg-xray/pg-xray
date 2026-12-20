@@ -115,6 +115,11 @@ for v in $MAJORS; do
     fi
     systemctl is-active --quiet pg-xray || fail "pg-xray service not active"
     wait_for 60 healthz_is 200 || fail "/healthz not 200 within 60 s ($(curl -s $WEB/healthz))"
+    # Login sessions live in the server's memory: log in again after each restart.
+    if [ $first = 0 ]; then
+        curl -sf -c /tmp/jar -H 'content-type: application/json' -H "origin: $WEB" \
+            -d '{"user":"admin","password":"Admin-test-pw-12"}' "$WEB/api/login" >/dev/null || fail "login after restart"
+    fi
     if [ $first = 1 ]; then
         code=$(cat /var/lib/pg-xray/setup-code.txt)
         journalctl -u pg-xray --no-pager | grep -q "setup code" || fail "setup code not in the journal"
@@ -123,7 +128,7 @@ for v in $MAJORS; do
     fi
     # install.md 6: check-config, exactly as written there
     cc=$(sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check-config' 2>&1 || true)
-    case "$cc" in *"PAM "*) getent passwd pg-xray; getent shadow pg-xray || echo "no shadow entry for pg-xray" ;; esac
+    case "$cc" in *"PAM "*) getent shadow root pg-xray; ls -l /etc/pam.d/ /etc/shadow; authselect current 2>&1 || true ;; esac
     echo "$cc"
     echo "$cc" | grep -q "OK .*extension pg_xray 0" || fail "check-config does not see the extension"
     wait_for 20 live || fail "no live data for PostgreSQL $v"

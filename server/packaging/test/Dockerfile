@@ -6,8 +6,10 @@ ARG BASE=ubuntu:24.04
 FROM ${BASE}
 RUN set -eux; \
     if command -v dnf >/dev/null; then \
-        dnf -y install systemd procps-ng python3 sudo findutils hostname which shadow-utils && dnf clean all; \
+        dnf -y install systemd procps-ng python3 sudo findutils hostname which shadow-utils authselect && dnf clean all; \
         pwconv; \
+        # A container image has no PAM profile selected; an installed system has one.
+        { authselect select local --force || authselect select minimal --force; }; \
         ln -sf /usr/lib/systemd/systemd /sbin/init; \
     else \
         export DEBIAN_FRONTEND=noninteractive; apt-get update; \
