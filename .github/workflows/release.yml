@@ -35,7 +35,7 @@ on:
         default: amd64,arm64
       pg:
         description: PostgreSQL majors for the extension packages
-        default: 15,16,17,18,19
+        default: '15,16,17,18,19'  # quoted: unquoted, GitHub reads it as the number 1516171819
   pull_request:
     paths:
       - .github/workflows/release.yml

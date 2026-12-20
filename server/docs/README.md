@@ -18,7 +18,7 @@ It judges whether locks, I/O, CPU, WAL or replication is slowing the server righ
 
 ## Supported versions
 
-- PostgreSQL **15 to 19** (extension `pg_xray`, a separate build for each version; differences between versions are in [Troubleshooting › PostgreSQL versions](troubleshooting.md#postgresql-versions)). Managed databases where the extension cannot be installed connect without it ([README](../../README.md#running-without-the-extension-managed-databases-such-as-rds)).
+- PostgreSQL **15 to 19** (extension `pg_xray`, a separate build for each version; differences between versions are in [Troubleshooting › PostgreSQL versions](troubleshooting.md#postgresql-versions)). Where the PostgreSQL repository has no build of a major for an OS (PostgreSQL 19 on EL 8, for example), there is no extension package for that pair. Managed databases where the extension cannot be installed connect without it ([README](../../README.md#running-without-the-extension-managed-databases-such-as-rds)).
 - Server: Linux x86_64 / arm64 (release packages need glibc 2.31 or newer). Web UI: current Chrome, Edge, Firefox and Safari.
 
 ## License

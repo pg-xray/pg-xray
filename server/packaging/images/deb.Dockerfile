@@ -1,5 +1,7 @@
 # Build environment for Debian/Ubuntu packages. It holds no PG X-Ray source: every version is
 # brought in as a source bundle when packaging.
+# libicu-dev: the server headers include ICU (utils/pg_locale.h), and not every OS's
+# postgresql-server-dev-N pulls it in (PostgreSQL 15 on Debian 13 does not).
 #   docker build --platform linux/arm64 --build-arg BASE=debian:12 --build-arg OS=debian12 -f deb.Dockerfile -t pg-xray-build:debian12-arm64 .
 ARG BASE=debian:12
 FROM ${BASE}
@@ -11,7 +13,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl gnupg build-essential pkg-config clang libclang-dev \
-        git dpkg-dev binutils xz-utils libssl-dev postgresql-common; \
+        git dpkg-dev binutils xz-utils libssl-dev libicu-dev postgresql-common; \
     /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y; \
     for v in $PG_MAJORS; do apt-get install -y --no-install-recommends "postgresql-server-dev-${v}"; done; \
     : > /etc/xray-build.env; \

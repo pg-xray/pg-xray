@@ -77,6 +77,10 @@ for v in $MAJORS; do
     [ -z "$prev_unit" ] || systemctl stop "$prev_unit"
     if [ $KIND = rpm ]; then
         EXT=$(find "$PKGS" -name "pg_xray_$v-[0-9]*.rpm" | head -1)
+        if [ -z "$EXT" ] && ! dnf -q list --available "postgresql$v-server" >/dev/null 2>&1; then
+            echo "note: PGDG has no PostgreSQL $v for EL $EL, so there is no extension package for it"
+            RESULTS+=("PostgreSQL $v: not tested (PGDG has no PostgreSQL $v for this OS)"); continue
+        fi
         [ -n "$EXT" ] || fail "no extension package for PostgreSQL $v"
         dnf -y -q install "postgresql$v-server"
         # README: sudo dnf install ./pg_xray_18-….rpm ./pg-xray-….rpm
@@ -86,6 +90,10 @@ for v in $MAJORS; do
         systemctl enable "$UNIT"
     else
         EXT=$(find "$PKGS" -name "postgresql-$v-pg-xray_[0-9]*.deb" | head -1)
+        if [ -z "$EXT" ] && ! apt-cache show "postgresql-$v" >/dev/null 2>&1; then
+            echo "note: the PostgreSQL apt repository has no PostgreSQL $v for this OS, so there is no extension package for it"
+            RESULTS+=("PostgreSQL $v: not tested (no PostgreSQL $v for this OS)"); continue
+        fi
         [ -n "$EXT" ] || fail "no extension package for PostgreSQL $v"
         apt-get install -y -q "postgresql-$v"
         if [ $first = 1 ]; then apt-get install -y "$EXT" "$SRV"; else apt-get install -y "$EXT"; fi
@@ -170,6 +178,7 @@ for v in $MAJORS; do
     RESULTS+=("PostgreSQL $v: OK (lock judged ${verdict_s} s after the waiters started, opened/down/up alerts sent)")
     first=0
 done
+[ $first = 0 ] || fail "no PostgreSQL version was tested"
 
 step "install.md 8: remove the server package; data and settings stay"
 if [ $KIND = rpm ]; then dnf -y -q remove pg-xray; else apt-get remove -y -q pg-xray; fi
