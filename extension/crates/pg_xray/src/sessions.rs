@@ -169,10 +169,19 @@ pub fn sample(now_ms: i64) {
                 continue;
             }
             let wait = std::ptr::read_volatile(std::ptr::addr_of!((*p).wait_event_info));
-            #[cfg(any(feature = "pg17", feature = "pg18"))]
+            // isRegularBackend came in PG 18.
+            #[cfg(feature = "pg18")]
             let (lxid, regular) = (
                 std::ptr::read_volatile(std::ptr::addr_of!((*p).vxid.lxid)),
                 std::ptr::read_volatile(std::ptr::addr_of!((*p).isRegularBackend)),
+            );
+            // PG 17: vxid.lxid, but no isRegularBackend yet: the same client test as PG 15 and 16 below.
+            #[cfg(feature = "pg17")]
+            let (lxid, regular) = (
+                std::ptr::read_volatile(std::ptr::addr_of!((*p).vxid.lxid)),
+                !std::ptr::read_volatile(std::ptr::addr_of!((*p).isBackgroundWorker))
+                    && std::ptr::read_volatile(std::ptr::addr_of!((*p).roleId)) != pg_sys::InvalidOid
+                    && std::ptr::read_volatile(std::ptr::addr_of!((*p).statusFlags)) as u32 & pg_sys::PROC_IS_AUTOVACUUM == 0,
             );
             // PG 19 replaced isRegularBackend with the process's backendType.
             #[cfg(feature = "pg19")]
