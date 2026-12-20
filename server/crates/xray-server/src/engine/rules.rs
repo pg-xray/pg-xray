@@ -4,8 +4,8 @@
 //!
 //! `rules.json` in the data directory (or `XRAY_RULES_FILE`), re-read when it changes:
 //! ```json
-//! {"rules": [{"name": "WAL 폭증", "value": "wal_bytes", "agg": "avg", "op": ">", "threshold": 50000000,
-//!             "for_s": 60, "level": "warn", "message": "배치가 도는지 확인"}]}
+//! {"rules": [{"name": "WAL surge", "value": "wal_bytes", "agg": "avg", "op": ">", "threshold": 50000000,
+//!             "for_s": 60, "level": "warn", "message": "check whether a batch job is running"}]}
 //! ```
 //! Values: any metric name (counters per second), `db_time_aas`, `load_pct`, `cpu_cores`,
 //! `class.<cpu|io|wal|sync_rep|lock|lwlock|buffer_pin|temp|other>` (average sessions).

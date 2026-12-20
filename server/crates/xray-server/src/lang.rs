@@ -3,7 +3,7 @@
 //!
 //! `t("verdict.title.lock")` returns a phrase in the current language; `tf!("key", n = 3, who =
 //! name)` fills its `{n}` and `{who}` placeholders. Format numbers before passing them
-//! (`format!("{x:.1}")`). The language is one for the whole server (Settings › 화면, kept in the
+//! (`format!("{x:.1}")`). The language is one for the whole server (Settings › Display, kept in the
 //! server settings file); a change applies to every phrase made after it. A key missing from the
 //! file is a bug: the unit test below finds every key the code uses.
 

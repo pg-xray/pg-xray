@@ -618,7 +618,7 @@ pub struct Incident {
     pub cpu_cores: f32,
     /// Supporting signals at the worst moment.
     pub evidence: Vec<String>,
-    /// Lock incidents: the session at the head of the waits, e.g. "PID 4251 (batch) · 5명 대기".
+    /// Lock incidents: the session at the head of the waits, e.g. "PID 4251 (batch) · 5 waiting" (in the server language).
     pub blocker: Option<String>,
 }
 

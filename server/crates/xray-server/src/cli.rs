@@ -428,7 +428,7 @@ pub(crate) async fn check_target(t: &crate::collector::pgconn::PgTarget) -> anyh
         None if preload.contains("pg_xray") => {
             out.push((false, "library loaded but extension missing: CREATE EXTENSION pg_xray;".into()))
         }
-        None => out.push((false, "extension not installed: the server reads sessions and metrics with SQL instead; judgments and alerts work, planner/execution times and host CPU, memory and disk do not (README: 확장 없이 쓰기)".into())),
+        None => out.push((false, "extension not installed: the server reads sessions and metrics with SQL instead; judgments and alerts work, planner/execution times and host CPU, memory and disk do not (README: Running without the extension)".into())),
     }
     Ok(out)
 }
