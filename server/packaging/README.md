@@ -108,6 +108,8 @@ Swapping with `dnf swap pg-xray pg-xray-pro` or `apt install ./pg-xray-pro_….d
 
 Push the tag in one of two ways. In GitHub, **Actions › tag › Run workflow** with a version (such as `0.1.0`) tags the newest commit of main as `v<version>` and runs the build below (from a phone browser too). From a computer: `git tag -a v0.1.0 -m "PG X-Ray 0.1.0" && git push origin v0.1.0`.
 
+If a tag's build failed or needed a fix before it was published, run **Actions › tag** again with the same version and **Replace** ticked: it deletes the draft release of that tag, re-makes the tag on the newest commit of main and builds again. It stops if a published release has that tag; release a new version then.
+
 With a `v<version>` tag (equal to the version in the server's `Cargo.toml`), GitHub Actions builds the 7 OSes by 2 architectures with this script (arm64 natively on arm64 runners), installs each package set on a clean machine of its OS and checks that it works (`test/install-test.sh`), and attaches the packages and `SHA256SUMS` to a **draft** release of that tag once every install test passed. A maintainer reviews the draft and presses Publish to make it public.
 Run workflow on the release workflow builds only the OSes and architectures chosen and keeps them as workflow artifacts. Pull requests that change packaging build el9 and ubuntu24.04 on amd64, with their install tests.
 

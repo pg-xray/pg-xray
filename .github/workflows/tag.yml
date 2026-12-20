@@ -3,6 +3,10 @@
 # package, every install test, and a DRAFT release that a maintainer reviews and publishes.
 # (A tag pushed with the workflow's token starts no workflow by itself, so release.yml is called
 # here; a tag pushed from a computer starts release.yml on its own.)
+#
+# "Replace" re-makes an existing tag on the newest commit of main, for a release whose build
+# failed or needed a fix before it was published: it stops if a published release has that tag,
+# deletes draft releases of that tag (they hold the old packages), then moves the tag.
 name: tag
 
 on:
@@ -11,6 +15,10 @@ on:
       version:
         description: Version to release, e.g. 0.1.0 (must match server/Cargo.toml)
         required: true
+      replace:
+        description: "Replace: the tag exists and nothing is published for it; delete its draft release and re-make the tag on the newest commit of main"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +43,10 @@ jobs:
         name: Tag the newest commit of main
         env:
           VERSION: ${{ inputs.version }}
+          REPLACE: ${{ inputs.replace }}
           REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           [ "$REF" = refs/heads/main ] || { echo "run this from main (ran from $REF)"; exit 1; }
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 0.1.0"; exit 1; }
@@ -44,11 +55,24 @@ jobs:
             v=$(sed -n 's/^version = "\(.*\)"/\1/p' "$f" | head -1)
             [ "$v" = "$VERSION" ] || { echo "$f says version $v, not $VERSION: change it on main first"; exit 1; }
           done
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "tag $tag already exists"; exit 1
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            [ "$REPLACE" = true ] || { echo "tag $tag already exists (to re-make it on the newest commit of main, run again with Replace ticked)"; exit 1; }
+            # Every release of this tag: drafts are listed only here, not under releases/tags/<tag>.
+            rels=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | \"\(.id) \(.draft)\"")
+            if echo "$rels" | grep -q ' false$'; then
+              echo "release $tag is published: a published tag is not moved. Release a new version instead."; exit 1
+            fi
+            echo "$rels" | while read -r id draft; do
+              [ -n "$id" ] || continue
+              gh api -X DELETE "repos/$REPO/releases/$id"
+              echo "deleted draft release $id of $tag"
+            done
+            old=$(git ls-remote --tags origin "refs/tags/$tag^{}" | cut -c1-12)
+            git push origin ":refs/tags/$tag"
+            echo "deleted tag $tag (was on $old)"
+          fi
           git tag -a "$tag" -m "PG X-Ray $VERSION"
           git push origin "$tag"
           echo "tagged $(git rev-parse --short HEAD) as $tag"
