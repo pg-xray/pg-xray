@@ -1,0 +1,63 @@
+# Tags a release from the newest commit of main, with a button (Actions › tag › Run workflow),
+# so a release can start from a phone browser. Then runs the release workflow on that tag: every
+# package, every install test, and a DRAFT release that a maintainer reviews and publishes.
+# (A tag pushed with the workflow's token starts no workflow by itself, so release.yml is called
+# here; a tag pushed from a computer starts release.yml on its own.)
+name: tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 0.1.0 (must match server/Cargo.toml)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - id: t
+        name: Tag the newest commit of main
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = refs/heads/main ] || { echo "run this from main (ran from $REF)"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 0.1.0"; exit 1; }
+          tag="v$VERSION"
+          for f in server/Cargo.toml extension/Cargo.toml; do
+            v=$(sed -n 's/^version = "\(.*\)"/\1/p' "$f" | head -1)
+            [ "$v" = "$VERSION" ] || { echo "$f says version $v, not $VERSION: change it on main first"; exit 1; }
+          done
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "tag $tag already exists"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "PG X-Ray $VERSION"
+          git push origin "$tag"
+          echo "tagged $(git rev-parse --short HEAD) as $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write

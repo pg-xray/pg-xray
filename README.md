@@ -67,7 +67,7 @@ bash ./server/build.sh images --os el9 --arch amd64 --pg 15,16,17,18,19
 bash ./server/build.sh package --out dist --os el9 --arch amd64
 ```
 
-릴리스 패키지는 GitHub Actions([`.github/workflows/release.yml`](.github/workflows/release.yml))가 같은 스크립트로 만듭니다. `v<버전>` 태그를 올리면 모든 OS·아키텍처와 PostgreSQL 15~19의 패키지를 만들어 **초안** 릴리스에 붙이고, 관리자가 확인한 뒤 공개합니다.
+릴리스 패키지는 GitHub Actions([`.github/workflows/release.yml`](.github/workflows/release.yml))가 같은 스크립트로 만듭니다. `v<버전>` 태그를 올리면(Actions의 **tag** 작업 버튼으로도 됨) 모든 OS·아키텍처와 PostgreSQL 15~19의 패키지를 만들고 깨끗한 서버에 설치해 시험한 뒤 **초안** 릴리스에 붙이고, 관리자가 확인한 뒤 공개합니다.
 
 자세한 옵션은 [server/packaging/README.md](server/packaging/README.md)에 있습니다.
 
