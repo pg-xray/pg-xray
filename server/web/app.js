@@ -151,7 +151,7 @@ const $=id=>document.getElementById(id);
 let C={},tlDirty=true;const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 const readTheme=()=>{for(const k of['bg','surface','surface2','line','ink','mute','faint','crit','warn','sel','node','ok']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}tlDirty=true};
 const al=(c,a)=>c.replace(/rgba?\(([^)]+)\)/,(m,v)=>{const p=v.split(',').slice(0,3);return `rgba(${p.join(',')},${a})`});
-// the colour theme is this browser's choice (Settings › 화면)
+// the colour theme is this browser's choice (Settings › Display)
 const THEMES=['auto','graphite','mocha','peri','cloud'];
 const curTheme=()=>{let t='auto';try{t=localStorage.getItem('xray.theme')||'auto'}catch(e){}return THEMES.includes(t)?t:'auto'};
 function setTheme(v,save){if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',v);if(save)try{localStorage.setItem('xray.theme',v)}catch(e){}}
@@ -314,7 +314,7 @@ function finding(){if(LIVE&&mode==='live'&&(V||stale())){findingLive(V,false);re
    key null (replay): no timer, so at most amber. */
 const HOT={},WAS={},RSN={};
 function sevOf(key,{base,lvl=0,why='',warn=0,crit=0,down=false,hold=30000}){if(down)return'stale';
- // lvl: the server's judgment against the criteria (0/1/2, 판정 기준). Red only once critical has held for `hold` ms.
+ // lvl: the server's judgment against the criteria (0/1/2, Criteria). Red only once critical has held for `hold` ms.
  const r=lvl>0?'crit':warn>0?'warn':null,amber=!!r,t=Date.now();
  if(key!=null){WAS[key]=amber;RSN[key]=r==='crit'?(why||L('web.rs_usual')):r==='warn'?L('web.rs_warn'):null;if(lvl>=2)HOT[key]=HOT[key]||t;else delete HOT[key]}
  if(crit>0)return'bad';if(lvl>=2&&key!=null&&t-HOT[key]>=hold)return'bad';
@@ -468,7 +468,7 @@ const RLH={};
 const rkey=r=>r.application_name||r.client_addr||String(r.pid);
 function replIn(h){if(!h)return;const t=h.ts_ms,push=(k,ms,b)=>{const a=RLH[k]=RLH[k]||[];if(a.length&&a[a.length-1].t===t)return;a.push({t,ms,b});while(a.length&&a[0].t<t-300e3)a.shift()};
  h.replicas.forEach(r=>push(rkey(r),r.replay_lag_ms,r.replay_lag_bytes));if(h.recovery)push('@self',h.recovery.last_replay_age_ms,h.recovery.replay_backlog_bytes);replNodes()}
-/* replication as map nodes, in a column of its own ("복제 연결") right of the engine areas:
+/* replication as map nodes, in a column of its own ("Replication links") right of the engine areas:
    upstream (the primary, publishers) above this server, standbys, subscribers and unused slots below. */
 let RP=[];
 function replNodes(){const h=HEALTH,out=[];{const w=N.find(n=>n.id==='b.wrcv'),hd=!(LIVE&&h&&h.in_recovery);if(w&&w.hide!==hd){w.hide=hd;renumber();relayout=true}}
@@ -868,7 +868,7 @@ function connCard(i,rm){const x=EDI[i],many=EDI.length>1;
  return `<div class="card">${many||x.name?inp('name',x.name,L('web.cards')):''}<div class="grid2">${inp('host',x.host,L('web.h_2'))}${inp('port',x.port,L('web.cards_2'))}${inp('dbname',x.dbname,'DB')}${inp('user',x.user,L('web.cards_3'))}${inp('password',x.password,L('web.inp_10'),'password')}<label class="fld"><span>sslmode</span>${sel}</label></div>${inp('sslrootcert',x.sslrootcert,L('web.cards_4'))}
   <div class="acts">${L('web.cards_6',{i})}</button>${rm&&many?`${L('web.cards_5',{i})}</button>`:''}</div>${TESTR[i]?`<ul class="chk">${TESTR[i].map(l=>`<li class="${l.ok?'ok':'bad'}">${esc(l.text)}</li>`).join('')}</ul>`:''}</div>`}
 /* with several servers: each server's settings show its own connection only; all of them are managed
-   in the overview (전체 › 서버 관리). The save still sends every connection, the others unchanged. */
+   in the overview (All › Manage servers). The save still sends every connection, the others unchanged. */
 const ownConnOnly=()=>PRO()&&!VIEW_ALL&&EDI&&EDI.length>1;
 function paneConn(){if(ROLE!=='admin')return `<p class="muted">${L('web.paneConn')}</p>`;if(!SRV||!EDI)return `<p class="muted">${SRVERR?esc(SRVERR):L('web.out_9')}</p>`;
  const src={ui:L('web.many'),env:L('web.many_2'),demo:L('web.many_3')}[SRV.instances_source]||'';
@@ -889,7 +889,7 @@ function paneSettings(){if((GS==='s'&&!PRO())||(GS==='l'&&!ADDON()))GS='c';const
  if(GS==='r')GS='c';const body=GS==='c'?paneCollect()+paneCov():GS==='n'?paneConn():GS==='v'?(ROLE==='admin'?srvFields('server',L('web.body')):`<p class="muted">${L('web.body_2')}</p>`):GS==='s'?(ROLE!=='admin'?`<p class="muted">${L('web.body_2')}</p>`:`${PRO()&&typeof stoHtml==='function'?stoHtml():''}${srvFields('pro',L('web.body_4'))}<p class="muted"><small>${L('web.body_5',{v:esc(SRV?SRV.data_dir:'')})}</small></p>`):GS==='l'?paneLic():GS==='m'?paneGraph():GS==='x'?paneSec():GS==='j'?paneCrit():paneAcc();
  return `<h2>${L('web.body_6')}</h2>${sub}${restartBar()}${body}`}
 const GPF=[['space',L('web.gp_space'),L('web.gp_space_d'),.4,3,.1],['link',L('web.gp_link'),L('web.gp_link_d'),50,300,10],['area',L('web.gp_area'),L('web.gp_area_d'),0,4,.1],['flow',L('web.gp_flow'),L('web.gp_flow_d'),0,4,.1]];
-// Settings › 보안: SQL values, addresses, idle logout, trusted proxies. Changes apply at once
+// Settings › Security: SQL values, addresses, idle logout, trusted proxies. Changes apply at once
 // (the page reloads so every screen follows them).
 let SEC=null;
 function paneSec(){const adm=ROLE==='admin',dis=adm?'':' disabled';if(SEC===null){SEC=0;fetch('/api/settings/security').then(r=>r.ok?r.json():null).then(j=>{SEC=j||{};pane()}).catch(()=>{SEC={};pane()})}
@@ -905,7 +905,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.g
 document.addEventListener('click',e=>{if(e.target.closest('[data-gpreset]')){GP=Object.assign({},GP0);setGP('link',GP0.link);pane();
  // patch() keeps the existing inputs, and a moved slider ignores its value attribute: set the live values too
  document.querySelectorAll('input[data-gp]').forEach(i=>{const k=i.dataset.gp;i.value=GP[k];const o=$('gpo-'+k);if(o)o.textContent=GP[k]})}});
-/* 판정 기준 (criteria): what the server judges by. effective = (server value | global value | default) × (server scale | global scale);
+/* Criteria: what the server judges by. effective = (server value | global value | default) × (server scale | global scale);
    fixed indicators ignore the scale. The server sends the effective values; the editor recomputes them while typing. */
 let CRIT=null,CRE=null,CRS='';
 const CRDEF={cpu_pct:{warn:100,crit:150},wait_sessions:{warn:1.5,crit:2.5},wait_ratio:{warn:2,crit:3},evict_ratio:{warn:3,crit:6},archive_ready:{warn:10,crit:50},red_hold:{warn:30,crit:30},incident_open:{warn:5,crit:5},incident_close:{warn:15,crit:15},repl_lag:{warn:30,crit:300},slot_pct:{warn:50,crit:80},backlog_pct:{warn:30,crit:60},xmin_hours:{warn:1,crit:6},xid_pct:{warn:50,crit:75}};

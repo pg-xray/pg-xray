@@ -654,7 +654,7 @@ impl Shared {
         }
     }
 
-    /// The session at the head of the most lock waits now, as "PID 4251 (app) · 5명 대기".
+    /// The session at the head of the most lock waits now, as "PID 4251 (app) · 5 waiting" (in the server language).
     pub fn lock_blocker(&self) -> Option<String> {
         let t = self.sessions.lock().unwrap();
         let waits: HashMap<i32, i32> = t.current().filter(|s| !s.blk.is_empty()).map(|s| (s.pid, s.blk[0])).collect();

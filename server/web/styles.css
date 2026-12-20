@@ -315,7 +315,7 @@ a.btn{text-decoration:none;color:inherit}
 @media(max-width:1180px){.bar{flex-wrap:wrap;height:auto;min-height:48px;padding:8px 16px;row-gap:6px}.ibar:not(.hidden){order:8;flex-basis:100%}}
 @media(max-width:959px){.find{left:auto;top:auto}}
 
-/* 판정 기준 */
+/* Criteria */
 .crtop{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:10px 0}
 .crtop .fld{display:flex;flex-direction:column;gap:6px}
 .crtop .seg{flex-wrap:wrap}
@@ -331,7 +331,7 @@ a.btn{text-decoration:none;color:inherit}
 .crin{white-space:nowrap}
 .crin input{width:76px;margin-right:4px}
 .crt .tw{color:var(--warn)}.crt .tc{color:var(--crit)}
-/* 복제 구성 (overview) */
+/* Replication layout (overview) */
 .ovrt{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .rtw{display:flex;flex-wrap:wrap;gap:12px 28px;padding:8px 0}
 .rtb{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -506,7 +506,7 @@ body.pg .vseg{display:none}
 }
 /* user menu sits at the right end even when the search and time picker are hidden (overview) */
 .bar>.um{margin-left:auto}.bar>.k:not(.hidden)~.um{margin-left:0}
-/* theme picker (Settings › 화면) */
+/* theme picker (Settings › Display) */
 .thp{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
 .thc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
 .lngc{min-width:120px}.lngc b{font-weight:600}.thc:disabled{opacity:.6;cursor:default}

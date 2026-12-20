@@ -1,15 +1,15 @@
-# PG X-Ray 서버 `pg-xray`
+# PG X-Ray server `pg-xray`
 
-확장(`pg_xray`)을 읽어 병목을 판정하고 웹 화면을 내는 실행 파일입니다(버전 0.1.0). DB 서버와 같은 기계여도, 다른 기계여도 됩니다.
-웹 화면은 실행 파일 안에 들어 있습니다.
+The binary that reads the extension (`pg_xray`), judges the bottleneck and serves the web UI (version 0.1.0). It can run on the database server or on another machine.
+The web UI is built into the binary.
 
-- 실시간 판정, 엔진 지도, 세션, 재생, 세션 분석은 서버가 인스턴스마다 메모리에 둔 최근 기록(기본 5분) 안에서 움직입니다.
-  기록 길이는 분(`XRAY_MEMORY_MINUTES`) 또는 크기(`XRAY_MEMORY_MB`)로 늘립니다. 기록은 디스크에 저장하지 않습니다.
-- 인스턴스는 5대까지 감시합니다.
+- The live verdict, engine map, sessions, replay and session analysis work within the recent history the server keeps in memory for each instance (5 minutes by default).
+  Lengthen it in minutes (`XRAY_MEMORY_MINUTES`) or by size (`XRAY_MEMORY_MB`). The history is not written to disk.
+- It monitors up to 5 instances.
 
-## 설치 (운영 서버)
+## Install (production)
 
-서버 패키지(rpm/deb) 하나로 설치합니다. 자세한 순서는 [docs/install.md](docs/install.md)에 있습니다.
+Install the one server package (rpm or deb). The full steps are in [docs/install.md](docs/install.md).
 
 ```bash
 sudo dnf install ./pg-xray-0.1.0-1.el9.x86_64.rpm
@@ -19,41 +19,41 @@ sudo dnf install ./pg-xray-0.1.0-1.el9.x86_64.rpm
 sudo systemctl enable --now pg-xray
 ```
 
-- 패키지는 실행 파일(`/usr/bin/pg-xray`), systemd 유닛(`pg-xray.service`), 설정 파일(`/etc/pg-xray/pg-xray.env`), 데이터 폴더(`/var/lib/pg-xray`), 서비스 계정 `pg-xray`를 설치합니다.
-- 설치만으로 서비스가 켜지지는 않습니다. `enable --now`로 켭니다. 업그레이드하면 돌던 서비스는 새 버전으로 재시작되고, 제거하면 멈추고 데이터 폴더는 남습니다.
-- 웹 화면은 기본으로 `127.0.0.1:8080`에서만 열립니다. 처음 열면 **첫 관리자 만들기** 화면이 나오고, 초기 설정 코드는 로그와 `/var/lib/pg-xray/setup-code.txt`에 있습니다.
-- 감시할 PostgreSQL 연결은 화면의 **설정**에서 넣습니다.
+- The package installs the binary (`/usr/bin/pg-xray`), the systemd unit (`pg-xray.service`), the settings file (`/etc/pg-xray/pg-xray.env`), the data folder (`/var/lib/pg-xray`) and the service account `pg-xray`.
+- Installing does not start the service; `enable --now` does. An upgrade restarts a running service on the new version; removing stops it and leaves the data folder.
+- The web UI listens on `127.0.0.1:8080` only by default. The first visit shows **Create the first admin**; the setup code is in the log and in `/var/lib/pg-xray/setup-code.txt`.
+- Enter the PostgreSQL connection to monitor under **Settings** in the UI.
 
-### 환경 변수 (`/etc/pg-xray/pg-xray.env`)
+### Environment variables (`/etc/pg-xray/pg-xray.env`)
 
-화면에서 넣는 값보다 먼저 적용됩니다. 보통은 비워 두고 화면에서 설정합니다.
+Values saved in the UI win over these. Usually leave them empty and use the UI.
 
-| 변수 | 내용 |
+| Variable | Meaning |
 |---|---|
-| `XRAY_LISTEN` | 웹 주소 (기본 `127.0.0.1:8080`) |
-| `XRAY_DATA_DIR` | 데이터 폴더 (계정, 설정, 감사 로그) |
-| `PG_DSN` | 감시할 PostgreSQL (`host=… port=… dbname=… user=… password=…`) |
-| `XRAY_TLS_CERT`, `XRAY_TLS_KEY` | HTTPS 인증서와 키 |
-| `XRAY_TRUSTED_PROXIES` | 리버스 프록시 주소 |
-| `XRAY_MEMORY_MINUTES` | 인스턴스마다 메모리에 두는 기록 (분, 기본 5, 최대 180) |
-| `XRAY_MEMORY_MB` | 메모리 기록을 크기로 지정 (MB, 0이면 분으로) |
-| `RUST_LOG` | 로그 수준 (기본 `info`) |
+| `XRAY_LISTEN` | Web address (default `127.0.0.1:8080`) |
+| `XRAY_DATA_DIR` | Data folder (accounts, settings, audit log) |
+| `PG_DSN` | The PostgreSQL to monitor (`host=… port=… dbname=… user=… password=…`) |
+| `XRAY_TLS_CERT`, `XRAY_TLS_KEY` | HTTPS certificate and key |
+| `XRAY_TRUSTED_PROXIES` | Reverse proxy addresses |
+| `XRAY_MEMORY_MINUTES` | History kept in memory per instance (minutes, default 5, at most 180) |
+| `XRAY_MEMORY_MB` | The memory history as a size instead (MB; 0 means use minutes) |
+| `RUST_LOG` | Log level (default `info`) |
 
-## 구성
+## Layout
 
-| 경로 | 내용 |
+| Path | Contents |
 |---|---|
-| `build.sh` | 패키지 빌드 (도커). 서버와 확장 패키지를 OS·아키텍처별로 만듭니다 |
-| `packaging/` | 빌드 환경 이미지, 컨테이너 안 스크립트, 패키지에 들어가는 서비스·설정 파일 |
-| `crates/xray-server` | 서버 (라이브러리 `xray_server`와 실행 파일). 확장 지점은 `src/addon.rs`, `src/store.rs` |
-| `crates/xray-protocol` | 확장과 주고받는 지표 순서 |
-| `crates/xray-langc` | 화면 문구(`lang/*.toml`)를 빌드할 때 읽는 도구 |
-| `web/`, `lang/` | 웹 화면, 화면 문구 |
-| `docs/` | 사용자 문서 |
+| `build.sh` | Package builds (Docker): server and extension packages per OS and architecture |
+| `packaging/` | Build images, the in-container script, the service and settings files that go into packages, the install test |
+| `crates/xray-server` | The server (library `xray_server` and the binary). Extension points: `src/addon.rs`, `src/store.rs` |
+| `crates/xray-protocol` | The metric order shared with the extension |
+| `crates/xray-langc` | Reads the UI phrases (`lang/*.toml`) at build time |
+| `web/`, `lang/` | Web UI, UI phrases |
+| `docs/` | User documentation |
 
-## 패키지 빌드
+## Building packages
 
-도커만 있으면 됩니다. 빌드 환경 이미지는 버전과 무관하게 OS·아키텍처별로 한 번 만들어 두고, 버전마다 소스 묶음을 넣어 패키지를 만듭니다.
+You need only Docker. Build images do not depend on the version: make them once per OS and architecture, then build packages from each version's source bundle.
 
 ```bash
 bash ./build.sh images
@@ -63,34 +63,34 @@ bash ./build.sh images
 bash ./build.sh --out /srv/packages
 ```
 
-- 결과는 `/srv/packages/<아키텍처>/<OS>/`에 서버 패키지 하나와 PostgreSQL 주 버전별 확장 패키지, `SHA256SUMS`로 놓입니다.
-- `--os el9,debian12`, `--arch amd64`, `--pg 18`로 일부만 만들 수 있습니다. 다른 아키텍처는 `--platform` 에뮬레이션으로 빌드합니다.
-- 도커 메모리가 8GB 이하면 `--jobs 2`(4GB면 `--jobs 1`)로 동시 컴파일 수를 줄입니다. 그렇지 않으면 빌드가 멈출 수 있습니다.
-- 오프라인 반입: `bash build.sh save-images DIR`로 이미지를, `bash build.sh bundle --out DIR`로 소스 묶음을 만들어 옮긴 뒤 `load-images`와 `--src`로 씁니다.
+- Results land in `/srv/packages/<arch>/<OS>/`: one server package, one extension package per PostgreSQL major, and `SHA256SUMS`.
+- `--os el9,debian12`, `--arch amd64` and `--pg 18` build a subset. Another architecture builds emulated (`--platform`).
+- With 8 GB of Docker memory or less, use `--jobs 2` (`--jobs 1` at 4 GB) to compile less at once; otherwise the build can stall.
+- Offline machines: make the images with `bash build.sh save-images DIR` and the source bundle with `bash build.sh bundle --out DIR`, carry them over, then use `load-images` and `--src`.
 
-자세한 내용은 [packaging/README.md](packaging/README.md)에 있습니다.
+Details are in [packaging/README.md](packaging/README.md).
 
-## 화면 문구와 언어
+## UI phrases and languages
 
-화면과 알림의 문구는 모두 `lang/language.toml`에 언어별로 있습니다. 맨 위 `languages`에 언어 목록이 있고(첫 번째가 기본),
-문구마다 `키.ko = "…"`, `키.en = "…"`처럼 언어별로 한 줄씩 씁니다. 고친 뒤 다시 빌드하면 반영됩니다.
+Every phrase of the UI and the alerts is in `lang/language.toml`, per language. `languages` at the top lists the languages (the first is the default),
+and each phrase has one line per language, such as `key.ko = "…"` and `key.en = "…"`. Rebuild after editing.
 
-- 언어 추가: `languages`에 `{ code = "en", name = "English" }`를 넣고 문구에 `.en` 줄을 더합니다. 아직 번역하지 않은 문구는 기본 언어로 나옵니다.
-- 언어 바꾸기: 관리자가 **설정 › 화면**에서 고르면 서버 전체에 바로 적용됩니다(서버 설정 파일에 저장).
-- `{name}` 같은 자리 표시는 모든 언어에서 그대로 두세요.
+- Adding a language: add it to `languages` and give phrases a line for it. A phrase not translated yet shows in the default language.
+- Choosing the language: an admin picks it under **Settings › Display**; it applies to the whole server at once (saved in the server settings file).
+- Keep placeholders such as `{name}` in every language.
 
-## 정보 보호
+## Data protection
 
-관리자가 **설정 › 보안**에서 바꾸며, 서버 전체에 바로 적용됩니다(서버 설정 파일에 저장). 자세한 내용은 [운영 문서](docs/operations.md#정보-보호)에 있습니다.
+Admins change these under **Settings › Security**; they apply to the whole server at once (saved in the server settings file). Details are in [Operations](docs/operations.md#data-protection).
 
-- **SQL 문장**: 실행 중인 SQL의 문자열·숫자 값은 수집할 때 `?`로 바뀝니다. 화면, 저장소, CSV에도 바뀐 문장만 남습니다(`show_sql`).
-- **주소**: IP와 포트는 기본으로 숨깁니다. 숨김 상태에서는 세션 접속 주소를 수집하지 않고, 복제 상대 주소는 API에서도 가명(`host-…`)으로 보냅니다(`show_addr`).
-- **자동 로그아웃**: 입력 없이 30분이 지나면 로그아웃됩니다. 0이면 끕니다(`idle_minutes`).
-- **신뢰할 프록시**: 리버스 프록시 뒤에서는 그 주소를 적어야 실제 접속 주소와 HTTPS 여부가 반영됩니다(`trusted_proxies`, 또는 환경변수 `XRAY_TRUSTED_PROXIES`).
+- **SQL statements**: string and number values in running SQL become `?` when collected. The screen, storage and CSV exports keep only the masked text (`show_sql`).
+- **Addresses**: IPs and ports are hidden by default. While hidden, session client addresses are not collected, and replication peers are sent under aliases (`host-…`), in the API too (`show_addr`).
+- **Idle logout**: 30 minutes without input logs you out; 0 turns it off (`idle_minutes`).
+- **Trusted proxies**: behind a reverse proxy, list its address so the real client address and HTTPS are seen (`trusted_proxies`, or the environment variable `XRAY_TRUSTED_PROXIES`).
 
-## 개발
+## Development
 
-Rust가 필요합니다.
+You need Rust.
 
 ```bash
 cargo build --release -p xray-server
@@ -100,21 +100,21 @@ cargo build --release -p xray-server
 XRAY_DATA_DIR=./data XRAY_LISTEN=127.0.0.1:8080 target/release/pg-xray
 ```
 
-처음 열면 **첫 관리자 만들기** 화면이 나옵니다. 초기 설정 코드는 로그(`setup code …`)와 `data/setup-code.txt`에 있습니다.
-연결 등은 화면의 **설정**에서 넣습니다.
+The first visit shows **Create the first admin**. The setup code is in the log (`setup code …`) and in `data/setup-code.txt`.
+Enter the connection and the rest under **Settings** in the UI.
 
-## 검사
+## Tests
 
 ```bash
 cargo test --workspace
 ```
 
-부하 회귀(락·CPU·임시 파일 판정과 서버 CPU, PostgreSQL 슈퍼유저 접속 필요):
+Load regression (lock, CPU and temp file verdicts and the server's own CPU; needs a PostgreSQL superuser connection):
 
 ```bash
 XRAY_BIN=target/release/pg-xray PGURI=postgres://postgres@localhost:5432/postgres python3 scripts/load_regression.py
 ```
 
-## 라이선스
+## License
 
-[Apache License 2.0](LICENSE). 저작권 PG X-Ray Community, 포함된 오픈소스는 `THIRD_PARTY_NOTICES.txt`를 보세요.
+[Apache License 2.0](LICENSE). Copyright PG X-Ray Community; for the open-source components included, see `THIRD_PARTY_NOTICES.txt`.

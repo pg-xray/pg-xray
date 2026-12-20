@@ -13,7 +13,7 @@
 # {name} is a placeholder the code fills in; keep it in every language.
 #
 # Adding a language: add it to `languages` and give phrases a `.<code>` line. The language menu
-# (Settings › 화면) lists it after the rebuild; what is not translated yet shows in the default.
+# (Settings › Display) lists it after the rebuild; what is not translated yet shows in the default.
 
 languages = [
   { code = "ko", name = "한국어" },

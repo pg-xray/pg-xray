@@ -1,4 +1,4 @@
-//! Session analysis (the web's 세션 분석 view): activity on a timeline at any zoom, the
+//! Session analysis (the web's Session analysis view): activity on a timeline at any zoom, the
 //! sessions of a period, and one session followed from its start to its end with its
 //! statements and plans.
 //!
