@@ -3,7 +3,7 @@
 PostgreSQL 안에서 세션의 대기 상태, 프로세스별 CPU, 엔진 통계를 짧은 간격으로 모으는 확장입니다. 모은 값은 공유 메모리 링에 쌓이고, 읽는 쪽이 SQL 함수로 가져갑니다. PG X-Ray 모니터링 서버가 이 확장의 데이터로 지금의 병목을 판정합니다.
 
 - 버전: **0.1.0** (첫 공개 버전)
-- PostgreSQL: **18**, **16** (15·17·19는 빌드만 확인). 이름은 어느 버전이든 `pg_xray`이고, PostgreSQL 주 버전마다 따로 빌드합니다.
+- PostgreSQL: **15**, **16**, **17**, **18**, **19**. 이름은 어느 버전이든 `pg_xray`이고, PostgreSQL 주 버전마다 따로 빌드합니다.
 - 운영체제: Linux (호스트 CPU·메모리·디스크와 프로세스별 CPU는 `/proc`에서 읽습니다)
 - 라이선스: Apache License 2.0
 
@@ -121,7 +121,7 @@ sudo -u postgres sh scripts/load.sh lock
 bash scripts/build.sh /usr/lib/postgresql/18/bin/pg_config
 ```
 
-처음에는 cargo-pgrx 설치까지 해서 10–15분 걸립니다. 결과는 `out/pg18/`에 생깁니다. PostgreSQL 15·17·19도 빌드되지만 실제 서버 검증은 16·18만 했습니다. 시험 서버에 올려 보려면 `pg_xray.so`를 `pg_config --pkglibdir`에, `.control`과 `.sql` 파일을 `pg_config --sharedir`의 `extension/`에 복사합니다.
+처음에는 cargo-pgrx 설치까지 해서 10–15분 걸립니다. 결과는 `out/pg18/`에 생깁니다. 시험 서버에 올려 보려면 `pg_xray.so`를 `pg_config --pkglibdir`에, `.control`과 `.sql` 파일을 `pg_config --sharedir`의 `extension/`에 복사합니다.
 
 ## 서버가 다른 기계에 있다면
 

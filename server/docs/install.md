@@ -9,7 +9,7 @@ PG X-Ray는 두 부분으로 되어 있고, 각각 패키지(rpm/deb) 하나로 
 
 | 항목 | 내용 |
 |---|---|
-| PostgreSQL | 18.x 또는 16.x (15·17·19는 빌드만 확인, [문제 해결 › PostgreSQL 버전](troubleshooting.md#postgresql-버전) 참고), `shared_preload_libraries`를 바꾸고 재시작할 수 있어야 함 |
+| PostgreSQL | 15.x~19.x ([문제 해결 › PostgreSQL 버전](troubleshooting.md#postgresql-버전) 참고), `shared_preload_libraries`를 바꾸고 재시작할 수 있어야 함(못 하면 [확장 없이 쓰기](../../README.md#확장-없이-쓰기-rds-같은-관리형-db)) |
 | 확장 설치 | DB 서버의 root (패키지 설치) |
 | 서버 | Linux x86_64/arm64, 메모리 256MB 이상(메모리 기록을 늘리면 그만큼 더) |
 | 네트워크 | 서버 → PostgreSQL(5432), 브라우저 → 서버(기본 8080) |

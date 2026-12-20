@@ -18,7 +18,7 @@ PG X-Ray는 PostgreSQL의 **DB 시간이 어디에 쓰이는지**를 실시간�
 
 ## 지원 버전
 
-- PostgreSQL **18**, **16** (확장 `pg_xray`, 버전마다 따로 빌드한 배포본). 15·17·19는 빌드만 확인했습니다([문제 해결 › PostgreSQL 버전](troubleshooting.md#postgresql-버전) 참고).
+- PostgreSQL **15~19** (확장 `pg_xray`, 버전마다 따로 빌드한 배포본. 버전별 차이는 [문제 해결 › PostgreSQL 버전](troubleshooting.md#postgresql-버전)). 확장을 설치할 수 없는 관리형 DB는 확장 없이 붙습니다([README](../../README.md#확장-없이-쓰기-rds-같은-관리형-db)).
 - 서버: Linux x86_64 / arm64 (배포본은 glibc 2.31 이상). 웹 화면은 최신 Chrome, Edge, Firefox, Safari.
 
 ## 라이선스
