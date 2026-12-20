@@ -174,7 +174,11 @@ done
 step "install.md 8: remove the server package; data and settings stay"
 if [ $KIND = rpm ]; then dnf -y -q remove pg-xray; else apt-get remove -y -q pg-xray; fi
 ! systemctl is-active --quiet pg-xray || fail "service still running after removal"
-[ -f /var/lib/pg-xray/users.txt ] && [ -f /etc/pg-xray/pg-xray.env ] || fail "data or settings removed with the package"
+ls -l /etc/pg-xray /var/lib/pg-xray
+[ -f /var/lib/pg-xray/users.txt ] || fail "data removed with the package"
+# rpm saves a changed %config file as .rpmsave when the package is removed (install.md says so).
+if [ $KIND = rpm ]; then ENV=/etc/pg-xray/pg-xray.env.rpmsave; else ENV=/etc/pg-xray/pg-xray.env; fi
+grep -q '^PG_DSN=' "$ENV" || fail "settings not kept in $ENV"
 
 step "summary ($PRETTY_NAME, $(uname -m))"
 printf '%s\n' "${RESULTS[@]}"
