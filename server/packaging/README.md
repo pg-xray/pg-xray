@@ -39,8 +39,10 @@ bash server/build.sh images --os el9,ubuntu24.04 --arch amd64     # 일부만
 ```
 
 ```bash
-bash server/build.sh images --pg 16,17,18                         # 포함할 PostgreSQL 주 버전 (기본 16,18)
+bash server/build.sh images --pg 15,16,17,18,19                   # 포함할 PostgreSQL 주 버전 (기본 16,18)
 ```
+
+릴리스 워크플로(`.github/workflows/release.yml`)는 지원하는 15~19를 모두 넣습니다.
 
 이미지를 다른 기계(폐쇄망 등)로 옮길 때:
 
@@ -102,5 +104,8 @@ dist/
 (빠지는 패키지는 상대 실행 파일이 있거나 deb의 `remove in-favour`일 때 서비스를 끄지 않고, 들어오는 패키지가 rpm `%posttrans` / deb `postinst`에서 재시작합니다.)
 
 ## 릴리스 빌드
+
+`v<버전>` 태그(서버 `Cargo.toml`의 버전과 같아야 함)를 올리면 GitHub Actions가 OS 7종 × 아키텍처 2종(arm64는 arm64 실행기에서 직접)을 이 스크립트로 만들고, 패키지와 `SHA256SUMS`를 그 태그의 **초안** 릴리스에 붙입니다. 초안은 관리자가 확인하고 Publish를 눌러야 공개됩니다.
+Actions의 Run workflow로 돌리면 고른 OS·아키텍처만 만들어 워크플로 결과물로만 남깁니다. 패키징을 바꾼 풀 리퀘스트에서는 el9·ubuntu24.04 amd64만 만들어 봅니다.
 
 - 릴리스 빌드는 링크 단계 최적화(LTO)를 하고 심볼을 지웁니다. 확장 `.so`도 심볼을 지웁니다.

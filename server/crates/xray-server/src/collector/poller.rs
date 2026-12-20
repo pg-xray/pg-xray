@@ -58,6 +58,10 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
     // The extension's session sampler; None until connected.
     let mut fusion: Option<Fusion> = None;
     let mut fusion_supported = true;
+    // The extension's metric ring. Without the extension (managed services), the same metrics are
+    // read with SQL (sqlframes.rs) so the judgment, incidents and alerts still work.
+    let mut drain_supported = true;
+    let mut sql_frames: Option<crate::collector::sqlframes::SqlFrames> = None;
     // Execution plans from the extension (Pro). Off after "function does not exist" until the
     // extension changes or the connection is made again.
     let mut plans_supported = true;
@@ -101,6 +105,8 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                                 let me: i32 = client.query_one("SELECT pg_backend_pid()", &[]).await.map(|r| r.get(0)).unwrap_or(0);
                                 fusion = Some(Fusion::new(me, crate::config::META_MS.get()));
                                 fusion_supported = true;
+                                drain_supported = true;
+                                sql_frames = None;
                                 plans_supported = true;
                                 host.retry();
                                 ext_seen = Some(crate::collector::settings::ext_identity(&client).await);
@@ -124,6 +130,8 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                             let me: i32 = client.query_one("SELECT pg_backend_pid()", &[]).await.map(|r| r.get(0)).unwrap_or(0);
                             fusion = Some(Fusion::new(me, crate::config::META_MS.get()));
                             fusion_supported = true;
+                            drain_supported = true;
+                            sql_frames = None;
                             plans_supported = true;
                             host.retry();
                             refresh_caps(&shared, client).await;
@@ -135,13 +143,17 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                         last_license_ms = now_ms;
                         check_license(&shared, client, now_ms, &mut last_rollback_warn_ms).await;
                     }
-                    match client
-                        .query(
-                            "SELECT epoch_ms, seq_id, ts_ms, tier, vals FROM xray_drain($1, $2)",
-                            &[&epoch_ms, &last_seq_id],
-                        )
-                        .await
-                    {
+                    let drained = if drain_supported {
+                        client
+                            .query(
+                                "SELECT epoch_ms, seq_id, ts_ms, tier, vals FROM xray_drain($1, $2)",
+                                &[&epoch_ms, &last_seq_id],
+                            )
+                            .await
+                    } else {
+                        Ok(vec![])
+                    };
+                    match drained {
                         Ok(rows) => {
                             *shared.collect_error.lock().unwrap() = None;
                             let mut eng = shared.engine.lock().unwrap();
@@ -169,10 +181,33 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                                 last_seq_id = seq;
                             }
                         }
+                        Err(e) if e.code() == Some(&tokio_postgres::error::SqlState::UNDEFINED_FUNCTION) => {
+                            info!("pg_xray is not installed: reading metrics with SQL instead (no planner, execution or host CPU figures)");
+                            drain_supported = false;
+                            *shared.collect_error.lock().unwrap() = None;
+                            shared.engine.lock().unwrap().reset_counters();
+                        }
                         Err(e) => {
                             quiet.warn(now_ms, "xray_drain", &e);
                             *shared.collect_error.lock().unwrap() = Some(pg_msg(&e));
                             lost_connection = client.is_closed();
+                        }
+                    }
+                    if !drain_supported && !lost_connection {
+                        if sql_frames.is_none() {
+                            sql_frames = Some(crate::collector::sqlframes::SqlFrames::new(client).await);
+                        }
+                        let sf = sql_frames.as_mut().expect("just made");
+                        match sf.frame(client, now_ms).await {
+                            Ok((tier, vals)) => {
+                                *shared.collect_error.lock().unwrap() = None;
+                                shared.engine.lock().unwrap().push_raw_tick(now_ms, tier, &vals);
+                            }
+                            Err(e) => {
+                                quiet.warn(now_ms, "metric sample", &e);
+                                *shared.collect_error.lock().unwrap() = Some(pg_msg(&e));
+                                lost_connection = client.is_closed();
+                            }
                         }
                     }
 
@@ -261,6 +296,7 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                         shared.publish_sessions(frame);
                     }
                     fusion = None;
+                    sql_frames = None;
                 }
 
                 if let Some(store) = shared.pro_store() {
@@ -326,9 +362,11 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                     shared.evaluate_rules(now_ms);
                 }
 
-                // Incidents: judged once a second, whether or not anyone is watching.
+                // Incidents: judged once a second, whether or not anyone is watching; and whether
+                // the database itself can be reached.
                 if tick_count.is_multiple_of(4) && pg.is_some() {
                     shared.judge_incidents(now_ms);
+                    shared.check_reachability(now_ms);
                 }
                 let _ = shared.events.send(Event::Tick { now_ms, dropped_frames: lost_frames });
             }

@@ -552,6 +552,21 @@ impl Shared {
         changes
     }
 
+    /// Alerts when the database stays unreachable, and when it is back (about once a second).
+    /// Nothing before the first connection attempt or in demo mode.
+    pub fn check_reachability(&self, now_ms: i64) {
+        let Some(up) = self.pg_up() else { return };
+        let alerts = {
+            let mut m = self.alerts.lock().unwrap();
+            m.reload_if_changed();
+            let instance = self.instance_label();
+            m.decide_availability(up, now_ms, &instance)
+        };
+        for a in alerts {
+            crate::alerts::dispatch(self.alerts.clone(), a);
+        }
+    }
+
     /// Pro: evaluates the user rules over the last 10 s (every 5 s).
     pub fn evaluate_rules(&self, now_ms: i64) {
         let mut r = self.rules.lock().unwrap();

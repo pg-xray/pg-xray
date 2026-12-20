@@ -28,6 +28,8 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 
 ## 화면에 아무 세션도 없음 / "확장 없음"
 
+확장 없이도 세션, 병목 판정, 알림은 나옵니다([README › 확장 없이 쓰기](../../README.md#확장-없이-쓰기-rds-같은-관리형-db)). 확장을 쓰려는데 안 잡힌다면:
+
 - `CREATE EXTENSION pg_xray;`를 `xray.database`에 적은 DB에서 했는지, 서버의 `PG_DSN`이 **같은 DB**를 가리키는지 확인하세요.
 - `SHOW shared_preload_libraries;`에 `pg_xray`이 있어야 합니다. 바꾼 뒤에는 PostgreSQL **재시작**이 필요합니다.
 - 모니터링 계정에 `pg_monitor`가 있어야 합니다: `GRANT pg_monitor TO xray_mon;`
@@ -50,6 +52,7 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 - 관리자로 로그인해 `GET /api/alerts`를 열면 설정 문제와 최근 전송 결과(보냄·실패·반복 억제·무음)가 보입니다.
 - `POST /api/alerts/test`로 시험 메시지를 보내 채널별 결과를 확인하세요.
 - `min_peak_aas`, `classes`, `repeat_after_min`, 무음 시간에 걸리지 않았는지 보세요.
+- PostgreSQL이 꺼졌을 때는 `down_after_s`(기본 15초)가 지나야 연결 끊김 알림이 갑니다. `"availability": false`면 보내지 않습니다.
 
 ## 수집이 DB에 주는 부담
 
@@ -59,10 +62,11 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 ## PostgreSQL 버전
 
 - **18**: 기본 대상입니다.
-- **16**: 지원합니다. 16용 배포본(`…-pg16-…`)을 쓰세요. 검증 27개 항목과 부하 회귀 5개가 모두 통과했습니다.
+- **16**: 지원합니다. 16용 배포본(`pg_xray_16-…rpm`, `postgresql-16-pg-xray_…deb`)을 쓰세요. 검증 27개 항목과 부하 회귀 5개가 모두 통과했습니다.
   18에만 있는 것은 빠집니다: 비동기 I/O 진행 수(`pg_aios`), 복제 슬롯의 쉬기 시작한 시각, 대기 이벤트 설명 목록(`pg_wait_events`, 17+).
   I/O 바이트는 `pg_stat_io`의 횟수 × 블록 크기로, 체크포인트 횟수는 `pg_stat_bgwriter`에서 읽습니다.
-- **15·17·19**: 확장이 빌드되지만 검증 항목과 부하 회귀는 16·18에서만 돌렸습니다. 배포 패키지도 16·18만 만듭니다. 운영에 쓰기 전에 검증이 필요합니다.
+- **15·17·19**: 지원합니다. 확장 검증 항목(`scripts/verify.sh`)과 락 부하의 판정·장애 구간·알림을 실제 서버에서 확인했습니다. 부하 회귀 5개는 16·18에서만 돌렸습니다. 15는 `pg_stat_io`가 없어 I/O를 `pg_stat_database`와 `pg_stat_bgwriter`로 셉니다.
+- CI(`.github/workflows/ci.yml`)가 풀 리퀘스트마다 15~19 모두에서 확장을 빌드하고 `verify.sh`를 돌립니다. 릴리스 패키지도 15~19를 만듭니다.
 
 ## 자주 묻는 질문
 

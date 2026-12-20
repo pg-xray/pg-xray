@@ -83,7 +83,12 @@ sleep 0.2
 "${PSQL[@]}" -c "UPDATE xray_verify SET v = v + 1 WHERE id = 1" >/dev/null
 lk=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE wait_event_type = 'Lock'")
 [[ $lk -ge 1 ]] && ok "lock wait recorded as a change event" || bad "no Lock event after a 0.4 s lock wait"
-gone=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE flags & 4 = 4")
+# A backend leaves its PGPROC a moment after its client disconnects: give the exits up to 2 s.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    gone=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE flags & 4 = 4")
+    [[ $gone -ge 1 ]] && break
+    sleep 0.2
+done
 [[ $gone -ge 1 ]] && ok "exited sessions recorded ($gone)" || bad "no exit events"
 hb=$("${PSQL[@]}" -c "SELECT flags FROM xray_session_drain($ep, $last) ORDER BY seq DESC, flags DESC LIMIT 1")
 [[ $hb -eq 16 ]] && ok "drain ends with a heartbeat row" || bad "last row flags $hb"
@@ -93,7 +98,13 @@ echo "5b. Per-process CPU from the OS"
 # In the select list the series runs row by row (in FROM it would be stored first); cancelled below.
 "${PSQL[@]}" -c "SELECT count(*) FROM (SELECT generate_series(1, 2000000000)) s" >/dev/null 2>&1 &
 burn=$!; sleep 2.5
-read -r cpu_ms bpid <<<"$("${PSQL[@]}" -F' ' -c "SELECT round(c.cpu_ms), c.pid FROM xray_session_cpu() c JOIN pg_stat_activity a USING (pid) WHERE a.query LIKE '%generate_series(1, 2000000000)%' AND a.pid <> pg_backend_pid() LIMIT 1")"
+# CPU is read once a second (xray.proc_cpu_interval_ms), and a busy shared machine (CI) gives the
+# backend less than one CPU: wait up to 6 s more for 500 ms of it.
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    read -r cpu_ms bpid <<<"$("${PSQL[@]}" -F' ' -c "SELECT round(c.cpu_ms), c.pid FROM xray_session_cpu() c JOIN pg_stat_activity a USING (pid) WHERE a.query LIKE '%generate_series(1, 2000000000)%' AND a.pid <> pg_backend_pid() LIMIT 1")"
+    [[ -n "$cpu_ms" ]] && awk "BEGIN{exit !($cpu_ms >= 500)}" && break
+    sleep 0.5
+done
 [[ -n "$cpu_ms" ]] && awk "BEGIN{exit !($cpu_ms >= 500)}" && ok "busy backend $bpid: ${cpu_ms} ms CPU read from /proc" || bad "no CPU time for the busy backend ('$cpu_ms')"
 "${PSQL[@]}" -c "SELECT pg_cancel_backend(pid) FROM pg_stat_activity WHERE query LIKE '%generate_series(1, 2000000000)%' AND pid <> pg_backend_pid()" >/dev/null
 wait $burn || true
