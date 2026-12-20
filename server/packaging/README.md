@@ -105,6 +105,8 @@ dist/
 
 ## 릴리스 빌드
 
+태그는 둘 중 하나로 올립니다. GitHub의 **Actions › tag › Run workflow**에 버전(예: `0.1.0`)을 넣으면 main의 최신 커밋에 `v<버전>` 태그를 만들고 아래 빌드까지 이어서 합니다(휴대폰 브라우저로도 됨). 컴퓨터에서는 `git tag -a v0.1.0 -m "PG X-Ray 0.1.0" && git push origin v0.1.0`.
+
 `v<버전>` 태그(서버 `Cargo.toml`의 버전과 같아야 함)를 올리면 GitHub Actions가 OS 7종 × 아키텍처 2종(arm64는 arm64 실행기에서 직접)을 이 스크립트로 만들고, 패키지와 `SHA256SUMS`를 그 태그의 **초안** 릴리스에 붙입니다. 초안은 관리자가 확인하고 Publish를 눌러야 공개됩니다.
 Actions의 Run workflow로 돌리면 고른 OS·아키텍처만 만들어 워크플로 결과물로만 남깁니다. 패키징을 바꾼 풀 리퀘스트에서는 el9·ubuntu24.04 amd64만 만들어 봅니다.
 

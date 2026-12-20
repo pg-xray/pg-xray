@@ -4,6 +4,8 @@
 #   push of a tag v<version>   builds everything and attaches it to a DRAFT GitHub release of
 #                              that tag. Nothing is public until a maintainer reviews the draft
 #                              and presses Publish.
+#   called with a tag          the same as a tag push, for a tag pushed by a workflow (tag.yml),
+#                              whose push starts no workflow by itself.
 #   Run workflow (manual)      builds the OS, architectures and PostgreSQL majors chosen, and
 #                              keeps the packages as workflow artifacts only (no release).
 #   pull request               when packaging changes: el9 and ubuntu24.04 on amd64 only, so a
@@ -17,6 +19,12 @@ name: release
 on:
   push:
     tags: ['v*']
+  workflow_call:
+    inputs:
+      tag:
+        description: The v<version> tag to build and attach to a draft release
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       os:
@@ -49,14 +57,18 @@ jobs:
       pg: ${{ steps.m.outputs.pg }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - id: m
         env:
           EVENT: ${{ github.event_name }}
           IN_OS: ${{ inputs.os }}
           IN_ARCH: ${{ inputs.arch }}
           IN_PG: ${{ inputs.pg }}
+          TAG: ${{ inputs.tag }}
         run: |
           all_os=$(awk '!/^#/ && NF {print $1}' server/packaging/os.list | paste -sd, -)
+          [ -z "$TAG" ] || EVENT=tag
           case "$EVENT" in
             pull_request) os="el9,ubuntu24.04" arch="amd64" pg="$PG_DEFAULT" ;;
             workflow_dispatch) os="${IN_OS:-$all_os}" arch="${IN_ARCH:-amd64,arm64}" pg="${IN_PG:-$PG_DEFAULT}" ;;
@@ -80,6 +92,8 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: docker/setup-buildx-action@v3
       - name: Build image (${{ matrix.os }}, ${{ matrix.arch }})
         run: bash server/build.sh images --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --pg "${{ needs.plan.outputs.pg }}"
@@ -104,6 +118,8 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: actions/download-artifact@v4
         with:
           name: packages-${{ matrix.os }}-${{ matrix.arch }}
@@ -138,22 +154,26 @@ jobs:
           docker exec machine sh -c 'cat /var/lib/pgsql/*/data/log/*.log /var/log/postgresql/*.log 2>/dev/null | tail -n 100' || true
 
   draft-release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: inputs.tag != '' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     needs: [package, install-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           pattern: packages-*
           merge-multiple: true
       - name: Check the tag against the version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' server/Cargo.toml | head -1)
-          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "tag $GITHUB_REF_NAME does not match server/Cargo.toml version $v"; exit 1; }
+          [ "$TAG" = "v$v" ] || { echo "tag $TAG does not match server/Cargo.toml version $v"; exit 1; }
       - name: Flatten and checksum
         run: |
           mkdir -p release
@@ -164,7 +184,8 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
-            --title "PG X-Ray ${GITHUB_REF_NAME#v}" \
+          gh release create "$TAG" release/* --draft --verify-tag \
+            --title "PG X-Ray ${TAG#v}" \
             --notes "Packages for every OS and architecture in server/packaging/os.list. Check them against SHA256SUMS. See README.md for installation."
