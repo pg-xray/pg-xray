@@ -8,3 +8,4 @@ pub mod poller;
 pub mod session_trace;
 pub mod sessions;
 pub mod settings;
+pub mod sqlframes;

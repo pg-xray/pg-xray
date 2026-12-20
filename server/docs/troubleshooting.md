@@ -28,6 +28,8 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 
 ## 화면에 아무 세션도 없음 / "확장 없음"
 
+확장 없이도 세션, 병목 판정, 알림은 나옵니다([README › 확장 없이 쓰기](../../README.md#확장-없이-쓰기-rds-같은-관리형-db)). 확장을 쓰려는데 안 잡힌다면:
+
 - `CREATE EXTENSION pg_xray;`를 `xray.database`에 적은 DB에서 했는지, 서버의 `PG_DSN`이 **같은 DB**를 가리키는지 확인하세요.
 - `SHOW shared_preload_libraries;`에 `pg_xray`이 있어야 합니다. 바꾼 뒤에는 PostgreSQL **재시작**이 필요합니다.
 - 모니터링 계정에 `pg_monitor`가 있어야 합니다: `GRANT pg_monitor TO xray_mon;`
