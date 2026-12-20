@@ -6,7 +6,8 @@ ARG BASE=ubuntu:24.04
 FROM ${BASE}
 RUN set -eux; \
     if command -v dnf >/dev/null; then \
-        dnf -y install systemd procps-ng python3 sudo findutils hostname which && dnf clean all; \
+        dnf -y install systemd procps-ng python3 sudo findutils hostname which shadow-utils && dnf clean all; \
+        pwconv; \
         ln -sf /usr/lib/systemd/systemd /sbin/init; \
     else \
         export DEBIAN_FRONTEND=noninteractive; apt-get update; \

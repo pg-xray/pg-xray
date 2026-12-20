@@ -123,8 +123,9 @@ for v in $MAJORS; do
     fi
     # install.md 6: check-config, exactly as written there
     cc=$(sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check-config' 2>&1 || true)
+    case "$cc" in *"PAM "*) getent passwd pg-xray; getent shadow pg-xray || echo "no shadow entry for pg-xray" ;; esac
     echo "$cc"
-    echo "$cc" | grep -q "extension 0" || fail "check-config does not see the extension"
+    echo "$cc" | grep -q "OK .*extension pg_xray 0" || fail "check-config does not see the extension"
     wait_for 20 live || fail "no live data for PostgreSQL $v"
 
     step "PostgreSQL $v: lock"

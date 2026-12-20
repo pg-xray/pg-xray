@@ -37,7 +37,11 @@ xray.database = 'postgres'                  # 수집기가 접속할 DB
 PostgreSQL을 재시작하고, `xray.database`에 적은 DB에서 확장을 만듭니다.
 
 ```bash
-sudo systemctl restart postgresql
+sudo systemctl restart postgresql-18          # RHEL/Rocky (PGDG): 서비스 이름에 주 버전이 붙음
+```
+
+```bash
+sudo systemctl restart postgresql@18-main     # Debian/Ubuntu
 ```
 
 ```sql
