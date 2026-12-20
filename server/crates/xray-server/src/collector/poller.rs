@@ -326,9 +326,11 @@ pub async fn run_collector(shared: Arc<Shared>, pg: Option<PgTarget>, poll_ms: u
                     shared.evaluate_rules(now_ms);
                 }
 
-                // Incidents: judged once a second, whether or not anyone is watching.
+                // Incidents: judged once a second, whether or not anyone is watching; and whether
+                // the database itself can be reached.
                 if tick_count.is_multiple_of(4) && pg.is_some() {
                     shared.judge_incidents(now_ms);
+                    shared.check_reachability(now_ms);
                 }
                 let _ = shared.events.send(Event::Tick { now_ms, dropped_frames: lost_frames });
             }

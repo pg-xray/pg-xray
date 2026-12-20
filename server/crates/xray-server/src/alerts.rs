@@ -6,6 +6,8 @@
 //! within `repeat_after_min` does not alert again; silences hold every alert back.
 //! Secrets stay out of the file where possible: the SMTP password is read from the
 //! environment variable the file names.
+//! The database itself going unreachable alerts too (`down`, after `down_after_s`), and its
+//! return (`up`) when the down alert went out.
 
 use crate::engine::incidents::Change;
 use crate::lang::t;
@@ -79,6 +81,16 @@ pub struct Rules {
     /// A health warning still present alerts again after this many hours.
     #[serde(default = "default_health_repeat")]
     pub health_repeat_hours: u32,
+    /// Alert when the database cannot be reached (and again when it is back, with `notify_close`).
+    #[serde(default = "yes")]
+    pub availability: bool,
+    /// Seconds the database must stay unreachable before the alert: a restart takes a few.
+    #[serde(default = "default_down_after")]
+    pub down_after_s: u32,
+}
+
+fn default_down_after() -> u32 {
+    15
 }
 
 fn default_health_repeat() -> u32 {
@@ -98,6 +110,8 @@ impl Default for Rules {
             repeat_after_min: default_repeat(),
             health: true,
             health_repeat_hours: default_health_repeat(),
+            availability: true,
+            down_after_s: default_down_after(),
         }
     }
 }
@@ -210,7 +224,7 @@ impl AlertConfig {
 /// One alert to send.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Alert {
-    /// opened | closed | test
+    /// opened | closed | health | health_resolved | down | up | test
     pub event: String,
     pub instance: String,
     pub text: String,
@@ -246,6 +260,11 @@ pub struct AlertManager {
     pub log: VecDeque<Delivery>,
     /// Health warnings seen: key -> state.
     health_open: HashMap<String, HealthSeen>,
+    /// Since when the database has been unreachable (None: reachable, or not tried yet).
+    down_since: Option<i64>,
+    /// The down alert went out (so the return is reported), or a silence held it.
+    down_alerted: bool,
+    down_held: bool,
 }
 
 struct HealthSeen {
@@ -463,6 +482,38 @@ impl AlertManager {
         out
     }
 
+    /// Alerts on the database's reachability, called about once a second with the latest
+    /// connection state: `down` once it has been unreachable for `down_after_s`, and `up` when it
+    /// answers again after a down alert went out (with `notify_close`). A silence holds the down
+    /// alert back for this outage.
+    pub fn decide_availability(&mut self, up: bool, now_ms: i64, instance: &str) -> Vec<Alert> {
+        let on = !self.cfg.channels.is_empty() && self.cfg.rules.availability;
+        if up {
+            let Some(since) = self.down_since.take() else { return vec![] };
+            let alerted = std::mem::take(&mut self.down_alerted);
+            self.down_held = false;
+            if on && alerted && self.cfg.rules.notify_close && self.cfg.silenced(now_ms).is_none() {
+                let text = tf!("alerts.up", instance = instance, p1 = human((now_ms - since) / 1000), link = self.link());
+                return vec![Alert { event: "up".into(), instance: instance.into(), text, incident: None, warning: None }];
+            }
+            return vec![];
+        }
+        let since = *self.down_since.get_or_insert(now_ms);
+        if !on || self.down_alerted || self.down_held || now_ms - since < self.cfg.rules.down_after_s as i64 * 1000 {
+            return vec![];
+        }
+        if let Some(s) = self.cfg.silenced(now_ms) {
+            let why = if s.reason.is_empty() { format!("{}–{}", s.from, s.to) } else { s.reason.clone() };
+            self.down_held = true;
+            self.record(now_ms, "down", "database", "-", "silenced", why);
+            return vec![];
+        }
+        self.down_alerted = true;
+        let text =
+            tf!("alerts.down", instance = instance, p1 = self.fmt_time(since), p2 = human((now_ms - since) / 1000), link = self.link());
+        vec![Alert { event: "down".into(), instance: instance.into(), text, incident: None, warning: None }]
+    }
+
     fn link(&self) -> String {
         if self.cfg.public_url.is_empty() {
             String::new()
@@ -566,7 +617,11 @@ pub fn dispatch(m: std::sync::Arc<std::sync::Mutex<AlertManager>>, alert: Alert)
         let (m, alert) = (m.clone(), alert.clone());
         rt.spawn(async move {
             let r = send(&c, &alert).await;
-            let class = alert.incident.as_ref().map(|i| i.class.clone()).unwrap_or_default();
+            let class = match (&alert.incident, alert.event.as_str()) {
+                (Some(i), _) => i.class.clone(),
+                (None, "down" | "up") => "database".into(),
+                _ => String::new(),
+            };
             match &r {
                 Ok(()) => info!("alert {} sent to {}", alert.event, c.name),
                 Err(e) => warn!("alert {} to {} failed: {e}", alert.event, c.name),
@@ -790,5 +845,59 @@ mod tests {
         // health off: nothing
         m.cfg.rules.health = false;
         assert!(m.decide_health(&[hw("warn")], t + 50_000, "db1").is_empty());
+    }
+
+    #[test]
+    fn database_down_alerts_after_grace_once_and_reports_return() {
+        let mut m = AlertManager::with_config(cfg(r#"{"channels":[{"name":"s","kind":"slack","url":"https://x"}],"utc_offset":"+09:00"}"#));
+        assert!(m.decide_availability(true, 0, "db1").is_empty(), "up: nothing");
+        // a restart of a few seconds: no alert, and no return either
+        assert!(m.decide_availability(false, 1_000, "db1").is_empty());
+        assert!(m.decide_availability(false, 10_000, "db1").is_empty());
+        assert!(m.decide_availability(true, 11_000, "db1").is_empty());
+        // down for 15 s: one alert, not repeated while it stays down
+        let t = 100_000;
+        assert!(m.decide_availability(false, t, "db1").is_empty());
+        assert!(m.decide_availability(false, t + 14_000, "db1").is_empty());
+        let a = m.decide_availability(false, t + 15_000, "db1");
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].event, "down");
+        assert!(a[0].incident.is_none());
+        assert!(a[0].text.starts_with("[db1] PostgreSQL 연결 끊김"), "{}", a[0].text);
+        assert!(a[0].text.contains("15초"), "{}", a[0].text);
+        assert!(m.decide_availability(false, t + 60_000, "db1").is_empty(), "no repeat while down");
+        let r = m.decide_availability(true, t + 75_000, "db1");
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0].event, "up");
+        assert!(r[0].text.contains("1분 15초"), "{}", r[0].text);
+        assert!(m.decide_availability(true, t + 80_000, "db1").is_empty());
+    }
+
+    #[test]
+    fn database_down_follows_rules_and_silences() {
+        let ch = r#""channels":[{"name":"s","kind":"slack","url":"https://x"}]"#;
+        // off
+        let mut m = AlertManager::with_config(cfg(&format!(r#"{{{ch},"rules":{{"availability":false}}}}"#)));
+        assert!(m.decide_availability(false, 0, "db1").is_empty());
+        assert!(m.decide_availability(false, 60_000, "db1").is_empty());
+        // own grace, and no return message without notify_close
+        let mut m = AlertManager::with_config(cfg(&format!(r#"{{{ch},"rules":{{"down_after_s":60,"notify_close":false}}}}"#)));
+        assert!(m.decide_availability(false, 0, "db1").is_empty());
+        assert!(m.decide_availability(false, 59_000, "db1").is_empty());
+        assert_eq!(m.decide_availability(false, 60_000, "db1").len(), 1);
+        assert!(m.decide_availability(true, 70_000, "db1").is_empty());
+        // a silence holds this outage back, recorded once; nothing on return
+        let mut m = AlertManager::with_config(cfg(&format!(
+            r#"{{{ch},"silences":[{{"from":"1970-01-01T00:00:00Z","to":"1970-01-01T01:00:00Z","reason":"점검"}}]}}"#
+        )));
+        assert!(m.decide_availability(false, 0, "db1").is_empty());
+        assert!(m.decide_availability(false, 20_000, "db1").is_empty());
+        assert!(m.decide_availability(false, 30_000, "db1").is_empty());
+        assert_eq!(m.log.iter().filter(|d| d.outcome == "silenced").count(), 1);
+        assert!(m.decide_availability(true, 40_000, "db1").is_empty());
+        // no channels: nothing, but the state still follows
+        let mut m = AlertManager::default();
+        assert!(m.decide_availability(false, 0, "db1").is_empty());
+        assert!(m.decide_availability(false, 60_000, "db1").is_empty());
     }
 }

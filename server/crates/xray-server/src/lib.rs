@@ -327,7 +327,11 @@ async fn get_instances(State(hub): State<Arc<Hub>>) -> Response {
         .list
         .iter()
         .map(|(name, s)| {
-            let (_, verdict) = s.engine.lock().unwrap().evaluate_ram_window(10_000);
+            let (_, mut verdict) = s.engine.lock().unwrap().evaluate_ram_window(10_000);
+            // An unreachable database is not idle: the window holds only the frames from before.
+            if s.pg_up() == Some(false) {
+                down_verdict(&mut verdict);
+            }
             let open = s.recent_incidents(now).into_iter().find(|i| i.end_ms.is_none());
             let warnings = s.health.lock().unwrap().as_ref().map(|h| h.warnings.clone()).unwrap_or_default();
             // Sessions doing work (or idle in a transaction) per map node, as of the latest sample.
@@ -375,6 +379,21 @@ async fn get_instances(State(hub): State<Arc<Hub>>) -> Response {
 
 /// Replication as the overview draws it: where this server connects to, who streams from it and
 /// which publishers it subscribes to. The browser joins servers by host:port into a tree.
+/// The verdict while the database cannot be reached: no judgment, and a headline that says so
+/// (the frames in memory are from before, and an empty window would read as idle).
+fn down_verdict(v: &mut xray_protocol::Verdict) {
+    v.state = "no_data".into();
+    v.primary_zone = None;
+    v.primary_class = None;
+    v.headline = crate::lang::t("verdict.headline.down").into();
+    v.db_time_aas = 0.0;
+    v.load_pct = 0.0;
+    v.classes.clear();
+    v.evidence.clear();
+    v.level = 0;
+    v.reasons.clear();
+}
+
 fn repl_info(s: &Shared) -> serde_json::Value {
     let (host, port) = s
         .pg_target

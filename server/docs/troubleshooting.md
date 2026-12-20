@@ -50,6 +50,7 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 - 관리자로 로그인해 `GET /api/alerts`를 열면 설정 문제와 최근 전송 결과(보냄·실패·반복 억제·무음)가 보입니다.
 - `POST /api/alerts/test`로 시험 메시지를 보내 채널별 결과를 확인하세요.
 - `min_peak_aas`, `classes`, `repeat_after_min`, 무음 시간에 걸리지 않았는지 보세요.
+- PostgreSQL이 꺼졌을 때는 `down_after_s`(기본 15초)가 지나야 연결 끊김 알림이 갑니다. `"availability": false`면 보내지 않습니다.
 
 ## 수집이 DB에 주는 부담
 

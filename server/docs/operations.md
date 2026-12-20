@@ -83,7 +83,7 @@ location / {
   "channels": [
     {"name": "ops", "kind": "slack", "url": "https://hooks.slack.com/services/..."}
   ],
-  "rules": {"classes": [], "min_peak_aas": 1, "notify_close": true, "repeat_after_min": 30},
+  "rules": {"classes": [], "min_peak_aas": 1, "notify_close": true, "repeat_after_min": 30, "down_after_s": 15},
   "silences": [
     {"days": ["sun"], "from": "02:00", "to": "04:00", "utc_offset": "+09:00", "reason": "정기 점검"}
   ]
@@ -91,7 +91,8 @@ location / {
 ```
 
 - 채널 종류: `slack`, `webhook`(JSON POST, `headers`로 인증 헤더), `email`(SMTP; 비밀번호는 `password_env`에 적은 환경 변수에서 읽음).
-- 무엇을 보내나: 장애 구간의 시작·끝, 상태 점검 경고(새로 생김·위험으로 바뀜·6시간 뒤에도 남음·해소).
+- 무엇을 보내나: 장애 구간의 시작·끝, 상태 점검 경고(새로 생김·위험으로 바뀜·6시간 뒤에도 남음·해소), PostgreSQL 연결 끊김과 다시 연결됨.
+- 연결 끊김은 `down_after_s`(기본 15초) 동안 계속 연결하지 못하면 한 번 보냅니다. 재시작처럼 짧게 끊기면 보내지 않습니다. 다시 연결되면 `notify_close`일 때 끊겼던 시간과 함께 알립니다. 끄려면 `"availability": false`. 웹훅 본문의 `event`는 `down`, `up`입니다.
 - `classes`를 비우면 모든 종류, `min_peak_aas`는 그 종류가 이 세션 수 이상일 때만, `repeat_after_min` 안에는 같은 종류를 다시 보내지 않습니다.
 - 파일 권한은 `chmod 600`(서버 계정 소유)으로 두세요. 웹훅 주소도 비밀입니다.
 - 관리자는 화면 또는 `POST /api/alerts/test`로 시험 메시지를 보낼 수 있습니다.
