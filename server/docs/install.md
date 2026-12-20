@@ -37,7 +37,11 @@ xray.database = 'postgres'                  # 수집기가 접속할 DB
 PostgreSQL을 재시작하고, `xray.database`에 적은 DB에서 확장을 만듭니다.
 
 ```bash
-sudo systemctl restart postgresql
+sudo systemctl restart postgresql-18          # RHEL/Rocky (PGDG): 서비스 이름에 주 버전이 붙음
+```
+
+```bash
+sudo systemctl restart postgresql@18-main     # Debian/Ubuntu
 ```
 
 ```sql
@@ -130,8 +134,10 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 ## 8. 제거
 
 ```bash
-sudo dnf remove pg-xray       # RHEL/Rocky: 데이터와 설정은 남음
+sudo dnf remove pg-xray       # RHEL/Rocky: 데이터는 남음, 바꾼 설정은 pg-xray.env.rpmsave로 남음
 ```
+
+RHEL/Rocky에서 지우면 rpm이 고친 `/etc/pg-xray/pg-xray.env`를 `/etc/pg-xray/pg-xray.env.rpmsave`로 바꿔 둡니다. 다시 설치한 뒤 그 파일을 `pg-xray.env`로 되돌리세요. 화면에서 저장한 설정(`/var/lib/pg-xray/settings.json`)과 계정은 그대로 남습니다.
 
 ```bash
 sudo apt remove pg-xray       # Debian/Ubuntu: 데이터와 설정은 남음 (purge면 함께 지움)
