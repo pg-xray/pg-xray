@@ -43,7 +43,7 @@ bash server/build.sh images --os el9,ubuntu24.04 --arch amd64     # a subset
 bash server/build.sh images --pg 15,16,17,18,19                   # PostgreSQL majors to include (default 16,18)
 ```
 
-The release workflow (`.github/workflows/release.yml`) includes every supported major, 15 to 19.
+The release workflow (`.github/workflows/release.yml`) includes every supported major, 15 to 19. A major that the PostgreSQL repository has no build of for an OS (PostgreSQL 19 on EL 8, for example) is left out of that image with a note in the build log, so that OS gets no extension package for it, and the install test notes it as not tested.
 
 To carry images to another machine (an offline network, say):
 

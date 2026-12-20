@@ -17,9 +17,17 @@ RUN set -eux; \
     if [ "$EL" = 8 ]; then dnf -y install gcc-toolset-13-gcc-c++; \
         echo 'export PATH=/opt/rh/gcc-toolset-13/root/usr/bin:$PATH' > /etc/xray-build.env; \
     else : > /etc/xray-build.env; fi; \
-    for v in $PG_MAJORS; do dnf -y install "postgresql${v}-devel" "postgresql${v}-server"; done; \
+    have=""; \
+    for v in $PG_MAJORS; do \
+        if dnf -q list --available "postgresql${v}-server" >/dev/null 2>&1; then \
+            dnf -y install "postgresql${v}-devel" "postgresql${v}-server"; have="$have $v"; \
+        else echo "note: PGDG has no PostgreSQL $v for EL $EL ($(uname -m)); its extension package is left out"; fi; \
+    done; \
+    [ -n "$have" ] || { echo "none of PostgreSQL $PG_MAJORS is available for EL $EL" >&2; exit 1; }; \
+    echo $have > /etc/xray-pg-majors; \
     dnf clean all
 COPY common.sh /usr/local/lib/xray-build/common.sh
-RUN bash /usr/local/lib/xray-build/common.sh "el${EL}" rpm "$RUST_VERSION" "$PGRX_VERSION" $PG_MAJORS
+# Only the majors PGDG ships for this EL release (PostgreSQL 19 has no EL 8 build, for example).
+RUN bash /usr/local/lib/xray-build/common.sh "el${EL}" rpm "$RUST_VERSION" "$PGRX_VERSION" $(cat /etc/xray-pg-majors)
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PGRX_HOME=/opt/pgrx PATH=/opt/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 WORKDIR /build
