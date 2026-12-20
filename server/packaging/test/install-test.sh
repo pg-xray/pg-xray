@@ -16,6 +16,7 @@ WEB=http://127.0.0.1:8080
 PW='xray-Test-pw-1'
 HOOKS=/tmp/hooks.jsonl
 RESULTS=()
+SUDO_NOTE=""
 
 step() { echo; echo "=== $*"; }
 fail() { echo "FAIL: $*"; journalctl -u pg-xray --no-pager -n 80 2>/dev/null || true; exit 1; }
@@ -88,6 +89,12 @@ for v in $MAJORS; do
         [ -n "$EXT" ] || fail "no extension package for PostgreSQL $v"
         apt-get install -y -q "postgresql-$v"
         if [ $first = 1 ]; then apt-get install -y "$EXT" "$SRV"; else apt-get install -y "$EXT"; fi
+        # The package makes the cluster v/main; when other clusters already exist, newer
+        # postgresql-common may leave that to you (pg_createcluster), as on this test machine.
+        if ! pg_lsclusters -h | awk -v v="$v" '$1 == v && $2 == "main" {f = 1} END {exit !f}'; then
+            echo "note: no $v/main cluster after installing postgresql-$v; pg_createcluster $v main"
+            pg_createcluster "$v" main
+        fi
         PORT=$(pg_lsclusters -h | awk -v v="$v" '$1 == v && $2 == "main" {print $3}')
         CONF=/etc/postgresql/$v/main/postgresql.conf UNIT=postgresql@$v-main BIN=/usr/lib/postgresql/$v/bin
     fi
@@ -128,7 +135,13 @@ for v in $MAJORS; do
     fi
     # install.md 6: check-config, exactly as written there
     cc=$(sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check-config' 2>&1 || true)
-    case "$cc" in *"PAM "*) getent shadow root pg-xray; ls -l /etc/pam.d/ /etc/shadow; authselect current 2>&1 || true ;; esac
+    case "$cc" in *"PAM account management error"*)
+        # The Rocky container image's PAM refuses sudo for root here (an installed system does not);
+        # the same command through runuser checks the same thing.
+        echo "note: sudo refused by this container's PAM; running the same check-config with runuser"
+        cc=$(runuser -u pg-xray -- sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check-config' 2>&1 || true)
+        SUDO_NOTE=" (check-config through runuser: sudo refused by the container's PAM)" ;;
+    esac
     echo "$cc"
     echo "$cc" | grep -q "OK .*extension pg_xray 0" || fail "check-config does not see the extension"
     wait_for 20 live || fail "no live data for PostgreSQL $v"
@@ -165,4 +178,4 @@ if [ $KIND = rpm ]; then dnf -y -q remove pg-xray; else apt-get remove -y -q pg-
 
 step "summary ($PRETTY_NAME, $(uname -m))"
 printf '%s\n' "${RESULTS[@]}"
-echo "install test passed"
+echo "install test passed$SUDO_NOTE"
