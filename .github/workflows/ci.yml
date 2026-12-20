@@ -1,0 +1,79 @@
+# Checks every pull request and every push to main:
+#   server     unit tests and a release build of the monitoring server
+#   extension  the pg_xray extension built for each PostgreSQL major it supports (15 to 19),
+#              loaded into a real server of that major and checked with extension/scripts/verify.sh
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            server/target
+          key: server-${{ hashFiles('server/Cargo.lock') }}
+      - name: Unit tests
+        working-directory: server
+        run: cargo test --locked
+      - name: Release build
+        working-directory: server
+        run: cargo build --release --locked
+
+  extension:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [15, 16, 17, 18, 19]
+    env:
+      PG: ${{ matrix.pg }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL ${{ matrix.pg }} from PGDG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-$PG" "postgresql-server-dev-$PG" libclang-dev clang
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-pgrx
+            ~/.cargo/registry
+            ~/.cargo/git
+            extension/target
+          key: ext-pg${{ matrix.pg }}-${{ hashFiles('extension/Cargo.lock') }}
+      - name: Build
+        run: bash extension/scripts/build.sh "/usr/lib/postgresql/$PG/bin/pg_config"
+      - name: Install into PostgreSQL ${{ matrix.pg }}
+        run: |
+          PGC="/usr/lib/postgresql/$PG/bin/pg_config"
+          sudo cp "extension/out/pg$PG/pg_xray.so" "$($PGC --pkglibdir)/"
+          sudo cp extension/out/pg$PG/pg_xray.control extension/out/pg$PG/pg_xray--*.sql "$($PGC --sharedir)/extension/"
+          sudo pg_createcluster "$PG" ci -p 5499 -- --auth=trust
+          echo "shared_preload_libraries = 'pg_xray'" | sudo tee -a "/etc/postgresql/$PG/ci/postgresql.conf"
+          sudo pg_ctlcluster "$PG" ci start
+      - name: verify.sh
+        run: |
+          export PGURI="postgres://postgres@localhost:5499/postgres"
+          bash extension/scripts/verify.sh
+      - name: Server log
+        if: failure()
+        run: sudo tail -n 200 "/var/log/postgresql/postgresql-$PG-ci.log" || true

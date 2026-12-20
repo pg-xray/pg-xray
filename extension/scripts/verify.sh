@@ -83,7 +83,12 @@ sleep 0.2
 "${PSQL[@]}" -c "UPDATE xray_verify SET v = v + 1 WHERE id = 1" >/dev/null
 lk=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE wait_event_type = 'Lock'")
 [[ $lk -ge 1 ]] && ok "lock wait recorded as a change event" || bad "no Lock event after a 0.4 s lock wait"
-gone=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE flags & 4 = 4")
+# A backend leaves its PGPROC a moment after its client disconnects: give the exits up to 2 s.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    gone=$("${PSQL[@]}" -c "SELECT count(*) FROM xray_session_drain($ep, $last) WHERE flags & 4 = 4")
+    [[ $gone -ge 1 ]] && break
+    sleep 0.2
+done
 [[ $gone -ge 1 ]] && ok "exited sessions recorded ($gone)" || bad "no exit events"
 hb=$("${PSQL[@]}" -c "SELECT flags FROM xray_session_drain($ep, $last) ORDER BY seq DESC, flags DESC LIMIT 1")
 [[ $hb -eq 16 ]] && ok "drain ends with a heartbeat row" || bad "last row flags $hb"
