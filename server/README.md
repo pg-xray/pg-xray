@@ -9,7 +9,13 @@ The web UI is built into the binary.
 
 ## Install (production)
 
-Install the one server package (rpm or deb). The full steps are in [docs/install.md](docs/install.md).
+Install the one server package (rpm or deb). The full steps are in [docs/install.md](docs/install.md). The install script picks the package for this OS and architecture, checks it and installs it, then enables and starts the service:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- server
+```
+
+Or by hand, from the [releases page](https://github.com/pg-xray/pg-xray/releases):
 
 ```bash
 sudo dnf install ./pg-xray-0.1.0-1.el9.x86_64.rpm
@@ -20,7 +26,7 @@ sudo systemctl enable --now pg-xray
 ```
 
 - The package installs the binary (`/usr/bin/pg-xray`), the systemd unit (`pg-xray.service`), the settings file (`/etc/pg-xray/pg-xray.env`), the data folder (`/var/lib/pg-xray`) and the service account `pg-xray`.
-- Installing does not start the service; `enable --now` does. An upgrade restarts a running service on the new version; removing stops it and leaves the data folder.
+- Installing the package does not start the service; `enable --now` (or the install script) does. An upgrade restarts a running service on the new version; removing stops it and leaves the data folder.
 - The web UI listens on `127.0.0.1:8080` only by default. The first visit shows **Create the first admin**; the setup code is in the log and in `/var/lib/pg-xray/setup-code.txt`.
 - Enter the PostgreSQL connection to monitor under **Settings** in the UI.
 

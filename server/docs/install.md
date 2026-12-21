@@ -19,6 +19,17 @@ PG X-Ray has two parts, each installed from one package (rpm/deb).
 Install the extension package for your PostgreSQL major version. Its files go into that PostgreSQL's `pkglibdir` and `sharedir/extension`.
 The extension is called `pg_xray` whatever the PostgreSQL version.
 
+The install script picks the package for this OS, architecture and PostgreSQL, checks it against the release's `SHA256SUMS` and installs it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- extension
+```
+
+It reads the PostgreSQL major from `pg_config`, or from the server folders of the PostgreSQL packages (`/usr/pgsql-<N>` on RHEL/Rocky, `/usr/lib/postgresql/<N>` on Debian/Ubuntu). When more than one PostgreSQL is installed it stops and asks which; add `--pg-config /usr/pgsql-18/bin/pg_config` (or `--pg 18`).
+The packages fit PostgreSQL installed from PGDG on RHEL/Rocky, and from Debian/Ubuntu or apt.postgresql.org. For a PostgreSQL elsewhere (built from source, or the RHEL family's own `postgresql-server`), the script says so and stops; build the extension from source for it ([Extension › Development build](../../extension/README.md#development-build)).
+
+Or install the package by hand from the [releases page](https://github.com/pg-xray/pg-xray/releases):
+
 ```bash
 sudo dnf install ./<extension package>.rpm      # RHEL/Rocky
 ```
@@ -71,6 +82,12 @@ GRANT EXECUTE ON FUNCTION pg_reload_conf() TO xray_mon;
 In `pg_hba.conf`, let the server's address connect as `xray_mon` (preferably `hostssl … scram-sha-256`).
 
 ## 3. Install the server
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- server
+```
+
+The script installs the package for this OS and architecture and then does step 4 for you (enables and starts the service, and prints the web UI's address and the setup code). Add `--no-start` to only install. Or install the package by hand:
 
 ```bash
 sudo dnf install ./<server package>.rpm      # RHEL/Rocky
@@ -126,6 +143,8 @@ sudo -u pg-xray sh -c 'set -a; . /etc/pg-xray/pg-xray.env; set +a; pg-xray check
 The health address `/healthz` returns 200/503 without login, so load balancers and monitoring tools can use it.
 
 ## 7. Upgrade
+
+Running the install script again installs the newest release over the old one (`--version` picks another). The steps after it are the same as below.
 
 1. **Extension**: upgrade to the new extension package (`dnf upgrade` / `apt install`) → restart PostgreSQL → `ALTER EXTENSION pg_xray UPDATE;`
    If the restart has to wait, you can upgrade the server first. Metrics that only the new extension has appear once the extension is upgraded.
