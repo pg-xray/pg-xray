@@ -27,7 +27,7 @@ wait_for() {
     for _ in $(seq $((t * 4))); do "$@" >/dev/null 2>&1 && return 0; sleep 0.25; done
     return 1
 }
-# The README's way: the script on standard input.
+# The README's way: the script on standard input. Its progress lines (==>) go to stderr.
 run_installer() { sh -s -- "$@" < "$SCRIPT"; }
 healthz_is() { [ "$(curl -s -o /dev/null -w '%{http_code}' $WEB/healthz)" = "$1" ]; }
 healthz_answers() { case "$(curl -s -o /dev/null -w '%{http_code}' $WEB/healthz)" in 200 | 503) return 0 ;; esac; return 1; }
@@ -75,7 +75,7 @@ else
 fi
 if [ -x "$BIN_A/pg_config" ]; then echo "note: $BIN_A/pg_config is installed with the server"
 else echo "note: no $BIN_A/pg_config with the server package; found by its server folder"; fi
-run_installer extension "${VER_ARG[@]}" | tee /tmp/ext.log
+run_installer extension "${VER_ARG[@]}" 2>&1 | tee /tmp/ext.log
 grep -q "checksum OK" /tmp/ext.log || fail "no checksum line"
 grep -q "pg_xray is installed for PostgreSQL $A" /tmp/ext.log || fail "not installed for $A"
 # The newest release was looked up once; the later runs name it.
@@ -101,7 +101,7 @@ else run_installer extension --pg "$B" "${VER_ARG[@]}"; fi
 echo "PostgreSQL $B: pg_xray.so in $LIB_B"
 
 step "install.sh server"
-run_installer server "${VER_ARG[@]}" | tee /tmp/srv.log
+run_installer server "${VER_ARG[@]}" 2>&1 | tee /tmp/srv.log
 systemctl is-enabled --quiet pg-xray || fail "service not enabled"
 systemctl is-active --quiet pg-xray || fail "service not active"
 code=$(cat /var/lib/pg-xray/setup-code.txt)
