@@ -721,7 +721,7 @@ mod tests {
             last_ms: id + 20_000,
             end_ms: end,
             class: class.into(),
-            label: "락".into(),
+            label: "Locks".into(),
             headline: String::new(),
             peak_ms: id,
             peak_db_time: aas,
@@ -729,7 +729,7 @@ mod tests {
             peak_share: 0.9,
             cpu_cores: 4.0,
             evidence: vec![],
-            blocker: Some("PID 1 (batch) · 5명 대기".into()),
+            blocker: Some("PID 1 (batch) · 5 waiting".into()),
         }
     }
 
@@ -756,11 +756,11 @@ mod tests {
         let mut m = AlertManager::with_config(cfg(r#"{"channels":[{"name":"s","kind":"slack","url":"https://x"}],"utc_offset":"+09:00"}"#));
         let a = m.decide(&[Change::Opened(inc(1_000, "lock", 4.0, None))], 1_000, "db1");
         assert_eq!(a.len(), 1);
-        assert!(a[0].text.starts_with("[db1] 락 병목 시작 · 01-01 09:00:01 · 평균 4.0명 (DB 시간의 90%) · PID 1 (batch)"), "{}", a[0].text);
+        assert!(a[0].text.starts_with("[db1] Locks bottleneck started · 01-01 09:00:01 · avg 4.0 sessions (90% of DB time) · PID 1 (batch)"), "{}", a[0].text);
         assert!(m.decide(&[Change::Worse(inc(1_000, "lock", 6.0, None))], 2_000, "db1").is_empty(), "one alert per incident");
         let c = m.decide(&[Change::Closed(inc(1_000, "lock", 6.0, Some(21_000)))], 40_000, "db1");
         assert_eq!(c.len(), 1);
-        assert!(c[0].text.contains("병목 끝 · 20초 동안 · 최고 평균 6.0명"), "{}", c[0].text);
+        assert!(c[0].text.contains("bottleneck ended · lasted 20s · peak avg 6.0 sessions"), "{}", c[0].text);
         // a second lock incident 10 minutes later: held back (30 min), and its close is not sent
         assert!(m.decide(&[Change::Opened(inc(600_000, "lock", 4.0, None))], 600_000, "db1").is_empty());
         assert_eq!(m.log.back().unwrap().outcome, "suppressed_repeat");
@@ -822,17 +822,17 @@ mod tests {
         let hw = |level: &str| xray_protocol::HealthWarning {
             key: "slot:old".into(),
             level: level.into(),
-            title: "복제 슬롯이 WAL을 잡고 있음 · old".into(),
+            title: "Replication slot holding WAL · old".into(),
             detail: "3.0 GiB".into(),
         };
         let mut m = AlertManager::with_config(cfg(r#"{"channels":[{"name":"s","kind":"slack","url":"https://x"}]}"#));
         let a = m.decide_health(&[hw("warn")], 0, "db1");
         assert_eq!(a.len(), 1);
-        assert_eq!(a[0].text, "[db1] 주의: 복제 슬롯이 WAL을 잡고 있음 · old — 3.0 GiB");
+        assert_eq!(a[0].text, "[db1] Warning: Replication slot holding WAL · old — 3.0 GiB");
         assert!(m.decide_health(&[hw("warn")], 10_000, "db1").is_empty(), "ongoing: no repeat");
-        assert!(m.decide_health(&[hw("critical")], 20_000, "db1")[0].text.contains("위험:"), "became critical");
+        assert!(m.decide_health(&[hw("critical")], 20_000, "db1")[0].text.contains("Critical:"), "became critical");
         let r = m.decide_health(&[hw("critical")], 20_000 + 6 * 3_600_000, "db1");
-        assert!(r[0].text.contains("위험 (계속)"), "reminder after 6 h");
+        assert!(r[0].text.contains("Critical (ongoing)"), "reminder after 6 h");
         // one read without it is not yet resolved; three are
         let t = 7 * 3_600_000;
         assert!(m.decide_health(&[], t, "db1").is_empty());
@@ -841,7 +841,7 @@ mod tests {
         assert!(m.decide_health(&[], t + 30_000, "db1").is_empty());
         let r = m.decide_health(&[], t + 40_000, "db1");
         assert_eq!(r[0].event, "health_resolved");
-        assert_eq!(r[0].text, "[db1] 해소: 복제 슬롯이 WAL을 잡고 있음 · old");
+        assert_eq!(r[0].text, "[db1] Resolved: Replication slot holding WAL · old");
         // health off: nothing
         m.cfg.rules.health = false;
         assert!(m.decide_health(&[hw("warn")], t + 50_000, "db1").is_empty());
@@ -863,13 +863,13 @@ mod tests {
         assert_eq!(a.len(), 1);
         assert_eq!(a[0].event, "down");
         assert!(a[0].incident.is_none());
-        assert!(a[0].text.starts_with("[db1] PostgreSQL 연결 끊김"), "{}", a[0].text);
-        assert!(a[0].text.contains("15초"), "{}", a[0].text);
+        assert!(a[0].text.starts_with("[db1] PostgreSQL unreachable"), "{}", a[0].text);
+        assert!(a[0].text.contains("(15s)"), "{}", a[0].text);
         assert!(m.decide_availability(false, t + 60_000, "db1").is_empty(), "no repeat while down");
         let r = m.decide_availability(true, t + 75_000, "db1");
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].event, "up");
-        assert!(r[0].text.contains("1분 15초"), "{}", r[0].text);
+        assert!(r[0].text.contains("1 min 15 s"), "{}", r[0].text);
         assert!(m.decide_availability(true, t + 80_000, "db1").is_empty());
     }
 

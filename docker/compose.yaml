@@ -1,0 +1,49 @@
+# Try PG X-Ray in one command: PostgreSQL 18 with the pg_xray extension, and the monitoring server.
+#   docker compose -f docker/compose.yaml up -d
+# Then open http://localhost:8080 and create the first admin with the setup code from
+#   docker compose -f docker/compose.yaml logs pg-xray | grep "setup code"
+# Put load on it and watch the screen:
+#   docker compose -f docker/compose.yaml exec db pg-xray-load lock
+# The passwords below are for this demo on your own machine only.
+name: pg-xray-demo
+
+services:
+  db:
+    image: ghcr.io/pg-xray/pg-xray-postgres:${PG_MAJOR:-18}-${PG_XRAY_VERSION:-0.1.0}
+    build:
+      context: ..
+      dockerfile: docker/postgres.Dockerfile
+      args:
+        VERSION: ${PG_XRAY_VERSION:-0.1.0}
+        PG_MAJOR: ${PG_MAJOR:-18}
+    environment:
+      POSTGRES_PASSWORD: demo-postgres
+      XRAY_MON_PASSWORD: demo-xray-mon
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql
+
+  pg-xray:
+    image: ghcr.io/pg-xray/pg-xray:${PG_XRAY_VERSION:-0.1.0}
+    build:
+      context: ..
+      dockerfile: docker/server.Dockerfile
+      args:
+        VERSION: ${PG_XRAY_VERSION:-0.1.0}
+    environment:
+      PG_DSN: "host=db port=5432 user=xray_mon password=demo-xray-mon dbname=postgres sslmode=disable"
+    ports:
+      - "127.0.0.1:${PG_XRAY_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - xray-data:/var/lib/pg-xray
+
+volumes:
+  db-data:
+  xray-data:

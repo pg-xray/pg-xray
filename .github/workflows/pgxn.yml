@@ -1,0 +1,89 @@
+# PGXN source distribution of the extension (https://pgxn.org/):
+#   validate  META.json against the PGXN meta spec, and its version against extension/Cargo.toml
+#             (and the tag, for a release)
+#   install   the zip installed the way PGXN users do (`pgxn install`) into PostgreSQL 18, loaded
+#             and checked with extension/scripts/verify.sh
+# The zip is kept as a workflow artifact. Uploading it to PGXN is a maintainer's step:
+# https://manager.pgxn.org (see extension/README.md, "PGXN").
+name: pgxn
+
+on:
+  pull_request:
+    paths:
+      - 'extension/**'
+      - '.github/workflows/pgxn.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pgxn-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: PGXN meta validator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cpanminus
+          sudo cpanm --notest PGXN::Meta::Validator
+      - name: Validate META.json
+        working-directory: extension
+        run: validate_pgxn_meta META.json
+      - name: Version matches the release tag
+        if: github.event_name == 'release'
+        run: |
+          v="$(jq -r .version extension/META.json)"
+          [ "v$v" = "${{ github.event.release.tag_name }}" ] || { echo "META.json is $v, the release is ${{ github.event.release.tag_name }}"; exit 1; }
+      - name: Make the distribution
+        run: bash extension/scripts/pgxn-dist.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pgxn-dist
+          path: dist/pg_xray-*.zip
+          if-no-files-found: error
+
+  install:
+    needs: validate
+    runs-on: ubuntu-24.04
+    env:
+      PG: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pgxn-dist
+          path: dist
+      - name: PostgreSQL 18 from PGDG, pgxnclient
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-$PG" "postgresql-server-dev-$PG" libclang-dev clang pgxnclient
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-pgrx
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: pgxn-pg18-${{ hashFiles('extension/Cargo.lock') }}
+      - name: pgxn install
+        run: |
+          zip="$(ls dist/pg_xray-*.zip)"
+          pgxn install --sudo --pg_config "/usr/lib/postgresql/$PG/bin/pg_config" "./$zip"
+      - name: Load and verify
+        run: |
+          sudo pg_createcluster "$PG" ci -p 5499 -- --auth=trust
+          echo "shared_preload_libraries = 'pg_xray'" | sudo tee -a "/etc/postgresql/$PG/ci/postgresql.conf"
+          sudo pg_ctlcluster "$PG" ci start
+          export PGURI="postgres://postgres@localhost:5499/postgres"
+          bash extension/scripts/verify.sh
+      - name: Server log
+        if: failure()
+        run: sudo tail -n 200 "/var/log/postgresql/postgresql-$PG-ci.log" || true

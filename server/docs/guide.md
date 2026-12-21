@@ -227,7 +227,7 @@ Applied value = (per-item value, or the default) × sensitivity multiplier. Very
 
 ### Language and color theme
 
-Choose them under **Settings › Display**. A language chosen by an admin applies to the whole server at once. The theme is saved in this browser and applies to the login screen too.
+Choose them under **Settings › Display**. The screens and alerts are in English until an admin picks another language (한국어 is there too); the choice applies to the whole server at once. The theme is saved in this browser and applies to the login screen too.
 
 | Theme | Feel |
 |---|---|

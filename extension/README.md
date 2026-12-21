@@ -131,6 +131,18 @@ bash scripts/build.sh /usr/lib/postgresql/18/bin/pg_config
 
 The first time takes 10 to 15 minutes, installing cargo-pgrx included. The result is in `out/pg18/`. To try it on a test server, copy `pg_xray.so` to `pg_config --pkglibdir`, and the `.control` and `.sql` files to `extension/` under `pg_config --sharedir`.
 
+`make` and `make install` do the same (the `Makefile` calls `scripts/build.sh`, then copies the files):
+
+```bash
+make PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config && sudo make install PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config
+```
+
+## PGXN
+
+The extension is described for [PGXN](https://pgxn.org/) in [`META.json`](META.json). With the build tools above, `pgxn install --sudo --pg_config <path> pg_xray` downloads the source and builds it with the `Makefile`.
+
+To publish a version (maintainers): `bash extension/scripts/pgxn-dist.sh` makes `dist/pg_xray-<version>.zip` from the current commit, after checking that `META.json` and `Cargo.toml` agree on the version. The **pgxn** workflow ([`.github/workflows/pgxn.yml`](../.github/workflows/pgxn.yml)) validates `META.json`, installs the zip with `pgxn install` and keeps it as an artifact; upload that zip at [manager.pgxn.org](https://manager.pgxn.org/). For a new version, change `version` in `META.json` in both places with `Cargo.toml`.
+
 ## When the server is on another machine
 
 Add a line to `pg_hba.conf` that lets `xray_mon` in from the server's address (`host postgres xray_mon <server IP>/32 scram-sha-256`), check `listen_addresses`, then `SELECT pg_reload_conf();`.

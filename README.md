@@ -1,16 +1,45 @@
-# PG X-Ray
+# PG X-Ray: find what is blocking PostgreSQL, in seconds
+
+[![Release](https://img.shields.io/github/v/release/pg-xray/pg-xray?include_prereleases&sort=semver)](https://github.com/pg-xray/pg-xray/releases)
+[![ci](https://github.com/pg-xray/pg-xray/actions/workflows/ci.yml/badge.svg)](https://github.com/pg-xray/pg-xray/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![PostgreSQL 15 to 19](https://img.shields.io/badge/PostgreSQL-15%20to%2019-336791)
 
 ![PG X-Ray: the dashboard, nodes and session analysis while pgbench and a lock scenario run](server/docs/images/demo.gif)
 
-A monitor that shows where PostgreSQL spends its DB time (CPU, I/O, locks, WAL and more) and names the bottleneck right now.
-It draws what sessions spend their time on over a map of the engine, and for a lock it follows the chain to the session blocking at the front. You can replay a past moment and follow one session from connect to disconnect.
+PG X-Ray is a self-hosted PostgreSQL monitor for the moment the database is slow and you need to know why. It samples what every session is waiting on (CPU, I/O, locks, WAL and more), names the bottleneck right now, and for lock waits follows the chain to the session at the front that is blocking the rest.
 
-Version **0.1.0** is the first release. It works without an internet connection, and the data it collects never leaves your servers.
+- **Lock waits and blocking sessions:** the chain of lock waits followed to the session that blocks the rest, with its PID and application, a few seconds after the waits start.
+- **Wait events and active session history:** every session's state and wait event sampled every 50 ms, drawn over a map of the engine, with a verdict such as "lock waits are 88% of DB time".
+- **Replay:** go back over the last minutes (5 by default, longer in settings) and follow one session from connect to disconnect.
+- **Incidents and alerts:** each bottleneck becomes an incident on the timeline, and alerts go to Slack, a webhook or email when it opens and closes, and when the database stops answering.
+- **Managed databases:** on Amazon RDS, Aurora or Cloud SQL it runs without the extension, from `pg_stat_activity` every 0.25 s.
+- **Private:** one binary with the web UI built in, no internet connection needed, and the data never leaves your servers.
+
+It answers questions like "which query is blocking the others?", "what is PostgreSQL waiting on right now?" and "what happened in the slowdown a few minutes ago?".
+
+Version **0.1.0** is the first release. Apache License 2.0.
 
 | Folder | What | Where it runs |
 |---|---|---|
 | [`extension/`](extension/) | The collector extension `pg_xray` (PostgreSQL 15 to 19). Managed databases where it cannot be installed: see [Running without the extension](#running-without-the-extension-managed-databases-such-as-rds) | The **database server** you monitor |
 | [`server/`](server/) | The monitoring server `pg-xray` (package and binary share the name; one binary with the web UI built in; up to 5 instances) | Any Linux machine (the database server is fine too) |
+
+## Try it in one minute with Docker
+
+PostgreSQL 18 with the extension and the monitoring server, from the released packages ([`docker/`](docker/)):
+
+```bash
+git clone https://github.com/pg-xray/pg-xray && cd pg-xray
+docker compose -f docker/compose.yaml up -d --wait
+docker compose -f docker/compose.yaml logs pg-xray | grep "setup code"
+```
+
+Open http://localhost:8080, create the first admin with the setup code, then put a lock on the database and watch the verdict and the blocking session appear:
+
+```bash
+docker compose -f docker/compose.yaml exec db pg-xray-load lock
+```
 
 ## Install
 

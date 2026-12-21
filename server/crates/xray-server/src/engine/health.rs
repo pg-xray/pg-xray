@@ -429,7 +429,7 @@ mod tests {
             .find(|w| w.key == "slot:old")
             .unwrap()
             .detail
-            .contains("3.0 GiB를 지우지 못하게 합니다, 1일 6시간 전부터"));
+            .contains("3.0 GiB of WAL from being removed, inactive for 1 d 6 h"));
     }
 
     #[test]
