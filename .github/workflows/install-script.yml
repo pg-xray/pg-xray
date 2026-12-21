@@ -1,0 +1,78 @@
+# Tests install.sh, the curl | sh installer the README leads with, against a published release:
+# on a clean machine of every OS and architecture, it installs the extension for PostgreSQL from
+# PGDG (found by itself, then chosen among two) and the server, and checks they work
+# (server/packaging/test/install-script-test.sh).
+#
+#   pull request        when install.sh or its test changes, against the newest release
+#   release published   against that release, so a new release is checked the way users install it
+#   Run workflow        against the release given (empty: the newest)
+name: install-script
+
+on:
+  pull_request:
+    paths:
+      - install.sh
+      - server/packaging/test/install-script-test.sh
+      - server/packaging/test/Dockerfile
+      - .github/workflows/install-script.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release to install, such as 0.1.0 (empty for the newest)
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: install.sh is POSIX sh
+        run: |
+          sh -n install.sh
+          shellcheck -s sh install.sh
+          bash -n server/packaging/test/install-script-test.sh
+
+  install:
+    needs: lint
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [el8, el9, el10, debian12, debian13, ubuntu22.04, ubuntu24.04]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean ${{ matrix.os }} machine with systemd
+        run: |
+          os="${{ matrix.os }}"
+          case "$os" in
+            el*) base="rockylinux/rockylinux:${os#el}" ;;
+            debian*) base="debian:${os#debian}" ;;
+            ubuntu*) base="ubuntu:${os#ubuntu}" ;;
+          esac
+          docker build --build-arg "BASE=$base" -t pg-xray-install server/packaging/test
+          docker run -d --name machine --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+            --tmpfs /run --tmpfs /run/lock pg-xray-install
+          for _ in $(seq 60); do
+            s=$(docker exec machine systemctl is-system-running 2>/dev/null || true)
+            case "$s" in running | degraded) break ;; esac
+            sleep 1
+          done
+          echo "systemd: $s"
+          docker cp install.sh machine:/install.sh
+          docker cp server/packaging/test/install-script-test.sh machine:/install-script-test.sh
+      - name: curl | sh install of the extension and the server
+        env:
+          VERSION: ${{ github.event.release.tag_name || inputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}  # for the newest-release lookup (API rate limit)
+        # PostgreSQL 18 is the one found by itself, 16 the one chosen among two.
+        run: docker exec -e GITHUB_TOKEN machine bash /install-script-test.sh /install.sh 18 16 "${VERSION#v}"
+      - name: Logs
+        if: failure()
+        run: docker exec machine journalctl --no-pager -n 200 || true

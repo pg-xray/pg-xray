@@ -16,7 +16,8 @@ pg-xray/
       images/           build image definitions (el.Dockerfile, deb.Dockerfile, common.sh)
       inside/package.sh builds and packages inside the container
       files/            the systemd service and settings file that go into the package
-      test/             install test of the packages on a clean machine (Dockerfile, install-test.sh)
+      test/             install tests on a clean machine: the packages (install-test.sh) and
+                        the curl | sh installer install.sh (install-script-test.sh), with their Dockerfile
       README.md         this document
     crates/ web/ lang/  server source
 ```
@@ -112,5 +113,7 @@ If a tag's build failed or needed a fix before it was published, run **Actions â
 
 With a `v<version>` tag (equal to the version in the server's `Cargo.toml`), GitHub Actions builds the 7 OSes by 2 architectures with this script (arm64 natively on arm64 runners), installs each package set on a clean machine of its OS and checks that it works (`test/install-test.sh`), and attaches the packages and `SHA256SUMS` to a **draft** release of that tag once every install test passed. A maintainer reviews the draft and presses Publish to make it public.
 Run workflow on the release workflow builds only the OSes and architectures chosen and keeps them as workflow artifacts. Pull requests that change packaging build el9 and ubuntu24.04 on amd64, with their install tests.
+
+Publishing a release runs the **install-script** workflow: on a clean machine of every OS and architecture, `install.sh` (at the top of the repository, the installer the README leads with) installs that release's extension for PostgreSQL from PGDG and the server, and checks they work. Pull requests that change `install.sh` run it against the newest release.
 
 - Release builds use link-time optimisation (LTO) and strip symbols. The extension `.so` is stripped too.

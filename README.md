@@ -43,12 +43,54 @@ docker compose -f docker/compose.yaml exec db pg-xray-load lock
 
 ## Install
 
-Install two packages (rpm or deb). Download the ones for your OS and architecture from the [releases page](https://github.com/pg-xray/pg-xray/releases) and check them against `SHA256SUMS`. For a combination the release does not have, build the packages yourself ([Building packages](#building-packages)).
+One command for each part. It finds your OS and architecture, downloads the matching package from the newest [release](https://github.com/pg-xray/pg-xray/releases), checks it against the release's `SHA256SUMS` and installs it with dnf or apt.
+
+**Extension**, on the database server you monitor. PostgreSQL 15 to 19 must already be installed from its packages (PGDG on RHEL/Rocky; Debian/Ubuntu's own or apt.postgresql.org). The script reads the PostgreSQL major from `pg_config`, or from the PostgreSQL server folders when `pg_config` is not installed.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- extension
+```
+
+With more than one PostgreSQL on the machine it asks which; name it by its `pg_config` (or `--pg 18`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- extension --pg-config /usr/pgsql-18/bin/pg_config
+```
+
+**Server**, on any Linux machine (the database server is fine too). It installs the package, enables and starts the `pg-xray` service, and prints the address of the web UI and the setup code for the first admin account.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- server
+```
+
+| Option | What it does |
+|---|---|
+| `--version 0.1.0` | Install that release instead of the newest |
+| `--pg-config PATH`, `--pg 18` | Extension: the PostgreSQL to install for |
+| `--os el9` | Use another OS's packages (a compatible derivative the script does not recognise) |
+| `--no-start` | Server: install only, do not enable or start the service |
+| `--dry-run` | Show which package it would download and install, change nothing |
+| `--base-url URL` | Download from a mirror of the release files instead of GitHub |
+
+Running the same command again upgrades to the newest release. To read the script before running it: `curl -fsSLO https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh`, then `sudo sh install.sh server`.
+Packages exist for EL 8, 9 and 10 (RHEL, Rocky, Alma, Oracle), Debian 12 and 13 and Ubuntu 22.04 and 24.04, on x86_64 and arm64; EL 8 has no PostgreSQL 19 package.
+
+The package only puts the extension's files in place. Then add it to `shared_preload_libraries`, restart PostgreSQL, run `CREATE EXTENSION pg_xray` and create the monitoring role (the script prints these steps); see the [installation guide](server/docs/install.md). For reading the screens, see [Reading the screens and verdicts](server/docs/guide.md).
+
+### Installing the packages by hand
+
+The same two packages (rpm or deb) are on the [releases page](https://github.com/pg-xray/pg-xray/releases). For a combination the release does not have, build them yourself ([Building packages](#building-packages)).
 
 | Package | Contents |
 |---|---|
 | Extension package | One per PostgreSQL major version: `pg_xray.so` and the `.control` and `.sql` files |
 | Server package `pg-xray` | `/usr/bin/pg-xray`, the systemd service `pg-xray`, `/etc/pg-xray/pg-xray.env`, data in `/var/lib/pg-xray` |
+
+Check what you downloaded against `SHA256SUMS`. In 0.1.0 it names the deb files with `~` where the download has `.`, so map them:
+
+```bash
+sed 's/~/./' SHA256SUMS | sha256sum -c --ignore-missing
+```
 
 ```bash
 sudo dnf install ./pg_xray_18-0.1.0-1.el9.x86_64.rpm ./pg-xray-0.1.0-1.el9.x86_64.rpm
@@ -57,8 +99,6 @@ sudo dnf install ./pg_xray_18-0.1.0-1.el9.x86_64.rpm ./pg-xray-0.1.0-1.el9.x86_6
 ```bash
 sudo systemctl enable --now pg-xray
 ```
-
-For the setup after installing (`shared_preload_libraries`, the monitoring role, the first admin) see the [installation guide](server/docs/install.md); for reading the screens, see [Reading the screens and verdicts](server/docs/guide.md).
 
 ## Running without the extension (managed databases such as RDS)
 
