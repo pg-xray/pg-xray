@@ -44,6 +44,14 @@ Put them in `postgresql.conf`. All but `xray.database` apply at once with `SELEC
 
 On production servers install the **extension package** (rpm or deb). There is one package per PostgreSQL major, and that version's PostgreSQL server must be installed first (from the PGDG repositories).
 
+The install script finds the PostgreSQL major (from `pg_config`, or the PostgreSQL server folders), downloads the matching package for this OS and architecture, checks it against `SHA256SUMS` and installs it. With more than one PostgreSQL installed, add `--pg-config <path>` or `--pg <major>`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- extension
+```
+
+Or install the package by hand from the [releases page](https://github.com/pg-xray/pg-xray/releases):
+
 | Distribution | Package name | Installs into |
 |---|---|---|
 | RHEL/Rocky 8, 9, 10 | `pg_xray_18-0.1.0-1.el9.x86_64.rpm` | `/usr/pgsql-18/` |

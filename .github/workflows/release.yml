@@ -179,6 +179,9 @@ jobs:
           mkdir -p release
           # Packages carry their OS and architecture in their names, so they can sit in one folder.
           find artifacts -type f \( -name '*.rpm' -o -name '*.deb' \) -exec cp {} release/ \;
+          # GitHub turns the '~' of deb names (0.1.0-1~debian12) into '.' in release asset names;
+          # rename first, so SHA256SUMS names the files as they are downloaded.
+          for f in release/*~*; do [ -e "$f" ] && mv "$f" "$(echo "$f" | tr '~' '.')"; done
           (cd release && sha256sum * > SHA256SUMS)
           ls -l release
       - name: Draft release
