@@ -14,11 +14,11 @@
 #
 #   install-script-test.sh <install.sh> <major A> <major B> [version]
 set -euo pipefail
-SCRIPT=$1 A=$2 B=$3 VERSION=${4:-}
+SCRIPT=$1 A=$2 B=$3 REL=${4:-}  # not VERSION: /etc/os-release sets that
 WEB=http://127.0.0.1:8080
 PW='xray-Test-pw-1'
 VER_ARG=()
-[ -z "$VERSION" ] || VER_ARG=(--version "$VERSION")
+[ -z "$REL" ] || VER_ARG=(--version "$REL")
 
 step() { echo; echo "=== $*"; }
 fail() { echo "FAIL: $*"; journalctl -u pg-xray --no-pager -n 60 2>/dev/null || true; exit 1; }
@@ -38,7 +38,7 @@ case " $ID ${ID_LIKE:-} " in
     *" rhel "* | *" fedora "* | *" centos "* | *" rocky "*) KIND=rpm EL=${VERSION_ID%%.*} ;;
     *) KIND=deb ;;
 esac
-echo "machine: $PRETTY_NAME ($(uname -m)), PostgreSQL $A and $B, release ${VERSION:-newest}"
+echo "machine: $PRETTY_NAME ($(uname -m)), PostgreSQL $A and $B, release ${REL:-newest}"
 
 step "PGDG repository"
 if [ $KIND = rpm ]; then
