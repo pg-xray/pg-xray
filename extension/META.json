@@ -1,0 +1,53 @@
+{
+   "name": "pg_xray",
+   "abstract": "Collector for PG X-Ray: samples wait events, locks and per-process CPU into shared memory to find PostgreSQL bottlenecks",
+   "description": "pg_xray is the collector extension of PG X-Ray, a self-hosted PostgreSQL bottleneck monitor. A background worker samples every session's state and wait event every 50 ms, per-process CPU and engine statistics (I/O, WAL, checkpoints, replication) into a shared-memory ring, and keeps its own CPU use under a budget. The PG X-Ray server reads it to name the bottleneck right now, follow lock waits to the blocking session, and replay past minutes. Built with pgrx for PostgreSQL 15 to 19.",
+   "version": "0.1.0",
+   "maintainer": [
+      "PG X-Ray Community"
+   ],
+   "license": "apache_2_0",
+   "provides": {
+      "pg_xray": {
+         "abstract": "Samples wait events, locks and per-process CPU into shared memory for the PG X-Ray monitor",
+         "file": "crates/pg_xray/pg_xray.control",
+         "docfile": "README.md",
+         "version": "0.1.0"
+      }
+   },
+   "prereqs": {
+      "runtime": {
+         "requires": {
+            "PostgreSQL": ">= 15.0.0, < 20.0.0"
+         }
+      }
+   },
+   "resources": {
+      "homepage": "https://github.com/pg-xray/pg-xray",
+      "bugtracker": {
+         "web": "https://github.com/pg-xray/pg-xray/issues"
+      },
+      "repository": {
+         "url": "https://github.com/pg-xray/pg-xray.git",
+         "web": "https://github.com/pg-xray/pg-xray",
+         "type": "git"
+      }
+   },
+   "generated_by": "PG X-Ray Community",
+   "tags": [
+      "monitoring",
+      "performance",
+      "wait events",
+      "locks",
+      "blocking",
+      "active session history",
+      "observability",
+      "background worker",
+      "pgrx"
+   ],
+   "release_status": "testing",
+   "meta-spec": {
+      "version": "1.0.0",
+      "url": "https://pgxn.org/meta/spec.txt"
+   }
+}
