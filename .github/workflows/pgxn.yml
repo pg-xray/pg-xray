@@ -34,7 +34,8 @@ jobs:
           sudo apt-get install -y cpanminus
           sudo cpanm --notest PGXN::Meta::Validator
       - name: Validate META.json
-        run: validate_pgxn_meta extension/META.json
+        working-directory: extension
+        run: validate_pgxn_meta META.json
       - name: Version matches the release tag
         if: github.event_name == 'release'
         run: |
