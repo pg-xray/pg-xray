@@ -47,6 +47,7 @@ jobs:
         with:
           name: pgxn-dist
           path: dist/pg_xray-*.zip
+          if-no-files-found: error
 
   install:
     needs: validate
