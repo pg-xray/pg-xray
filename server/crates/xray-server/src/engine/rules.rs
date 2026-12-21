@@ -241,7 +241,7 @@ mod tests {
             db_time_aas: lock + 0.5,
             cpu_cores: 4.0,
             load_pct: 0.0,
-            classes: vec![ClassShare { class: "lock".into(), label: "락".into(), zone: ZoneId::Concurrency, aas: lock, share: 0.9 }],
+            classes: vec![ClassShare { class: "lock".into(), label: "Locks".into(), zone: ZoneId::Concurrency, aas: lock, share: 0.9 }],
             evidence: vec![],
             level: 0,
             reasons: vec![],
@@ -264,7 +264,7 @@ mod tests {
         assert!(e.evaluate(55_000, Some(&w)).is_empty(), "not yet 60 s");
         let out = e.evaluate(60_000, Some(&w));
         assert_eq!(out[0].key, "rule:WAL 폭증");
-        assert_eq!(out[0].detail, "wal_bytes 평균 63.20M > 50.00M, 60초 넘게. 배치 확인");
+        assert_eq!(out[0].detail, "wal_bytes avg 63.20M > 50.00M, for over 60s. 배치 확인");
         assert!(e.states[0].firing);
         // a dip resets the clock
         avg[MetricId::WalBytes as usize] = 1.0;
@@ -294,7 +294,7 @@ mod tests {
             out.iter().map(|w| (w.key.as_str(), w.level.as_str())).collect::<Vec<_>>(),
             [("rule:락", "critical"), ("rule:최대 연결", "warn")]
         );
-        assert_eq!(e.states[2].problem.as_deref(), Some("모르는 값 'wal_byte'"));
+        assert_eq!(e.states[2].problem.as_deref(), Some("Unknown value 'wal_byte'"));
         assert!(!e.states[3].firing);
     }
 }

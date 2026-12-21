@@ -194,7 +194,7 @@ mod tests {
         let mut out = vec![];
         let mut ts = from;
         while ts <= to {
-            out.extend(t.observe(ts, &v(class, aas), || Some("PID 1 (app) · 3명 대기".into())));
+            out.extend(t.observe(ts, &v(class, aas), || Some("PID 1 (app) · 3 waiting".into())));
             ts += 1_000;
         }
         out

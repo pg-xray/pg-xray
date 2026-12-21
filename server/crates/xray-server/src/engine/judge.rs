@@ -560,7 +560,7 @@ mod tests {
         assert_eq!(j.verdict.state, "bottleneck");
         assert_eq!(j.verdict.primary_class.as_deref(), Some("wal"));
         assert_eq!(j.verdict.primary_zone, Some(ZoneId::DurabilityHa));
-        assert!(j.verdict.headline.contains("체크포인트"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("checkpoint"), "{}", j.verdict.headline);
         let top = j.zone_scores.iter().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0;
         assert_eq!(top, ZoneId::DurabilityHa);
         assert!(zone_score(&j, ZoneId::Maintenance) < zone_score(&j, ZoneId::DurabilityHa));
@@ -572,7 +572,7 @@ mod tests {
         let now = vec_with(&[(MetricId::WaitLock, 8.0), (MetricId::CpuActiveRunning, 0.5), (MetricId::ConnIdleInTx, 1.0)]);
         let j = judge(&now, &caps(8.0), &base, &Eff::default(), 40);
         assert_eq!(j.verdict.primary_class.as_deref(), Some("lock"));
-        assert!(j.verdict.headline.contains("트랜잭션"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("idle in a transaction"), "{}", j.verdict.headline);
     }
 
     #[test]
@@ -581,7 +581,7 @@ mod tests {
         let now = vec_with(&[(MetricId::WaitDataFileIo, 6.0), (MetricId::CpuActiveRunning, 1.0), (MetricId::BufferEvictions, 20_000.0)]);
         let j = judge(&now, &caps(4.0), &base, &Eff::default(), 40);
         assert_eq!(j.verdict.primary_class.as_deref(), Some("io"));
-        assert!(j.verdict.headline.contains("버퍼 교체"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("Buffer evictions"), "{}", j.verdict.headline);
         assert!(zone_score(&j, ZoneId::Memory) > 0.0);
         assert!(zone_score(&j, ZoneId::Memory) < zone_score(&j, ZoneId::StorageIo));
     }
@@ -644,7 +644,7 @@ mod tests {
         assert_eq!(j.verdict.state, "bottleneck");
         assert_eq!(j.verdict.primary_class.as_deref(), Some("temp"));
         assert_eq!(j.verdict.primary_zone, Some(ZoneId::Memory));
-        assert!(j.verdict.headline.contains("임시 파일"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("Temp file"), "{}", j.verdict.headline);
         assert_eq!(j.zone_scores.iter().filter(|x| x.0 == ZoneId::Memory).count(), 1, "one score per zone");
         assert!((j.verdict.db_time_aas - 3.6).abs() < 1e-4);
     }
@@ -667,7 +667,7 @@ mod tests {
         v[MetricId::OsCpuBusyMs as usize] = 3_950.0;
         let j = judge(&v, &caps, &Baseline::default(), &Eff::default(), 10);
         assert_eq!(j.verdict.primary_class.as_deref(), Some("cpu"));
-        assert!(j.verdict.headline.contains("CPU 4개를 넘습니다"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("exceed the 4 CPUs"), "{}", j.verdict.headline);
     }
 
     #[test]
@@ -680,7 +680,7 @@ mod tests {
         v[MetricId::ProcCpuMs as usize] = 3_900.0;
         v[MetricId::ProcCpuWaitMs as usize] = 2_000.0;
         let j = judge(&v, &caps, &Baseline::default(), &Eff::default(), 10);
-        assert!(j.verdict.headline.contains("평균 2.0 세션분"), "{}", j.verdict.headline);
+        assert!(j.verdict.headline.contains("2.0 sessions on average"), "{}", j.verdict.headline);
         assert!(j.verdict.evidence.iter().all(|e| e.metric != "cpu_queue"));
     }
 }

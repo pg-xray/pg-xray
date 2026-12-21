@@ -9,6 +9,7 @@
 # 2. Each phrase gives its text per language, one line each:
 #        key.ko = "…"
 #        key.en = "…"
+#    Every phrase needs the default's (English) text.
 #    A phrase that reads the same in every language can be a plain string: key = "…".
 # {name} is a placeholder the code fills in; keep it in every language.
 #
@@ -16,8 +17,8 @@
 # (Settings › Display) lists it after the rebuild; what is not translated yet shows in the default.
 
 languages = [
-  { code = "ko", name = "한국어" },
   { code = "en", name = "English" },
+  { code = "ko", name = "한국어" },
 ]
 
 # ---------------------------------------------------------------- judgment (server)
