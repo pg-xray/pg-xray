@@ -1,0 +1,61 @@
+# The website (site/), published with GitHub Pages:
+#   pull request   builds the pages and checks them (every phrase in every language, no broken local links)
+#   push to main   the same, then publishes them
+#   Run workflow   publishes main again
+#
+# Pages must be switched on once: Settings › Pages › Build and deployment › Source: GitHub Actions.
+# The public address comes from Pages itself, so a custom domain set there needs no change here.
+name: pages
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/social-preview.png'
+      - '.github/workflows/pages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/social-preview.png'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pages address
+        id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - name: Build
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url || 'https://pg-xray.github.io/pg-xray/' }}
+        run: python3 site/build.py --out _site --base-url "$BASE_URL"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

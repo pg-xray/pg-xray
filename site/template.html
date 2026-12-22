@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta.title}}</title>
+<meta name="description" content="{{meta.description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="alternate" hreflang="en" href="{{url_en}}">
+<link rel="alternate" hreflang="ko" href="{{url_ko}}">
+<link rel="alternate" hreflang="x-default" href="{{url_en}}">
+<link rel="icon" href="{{root}}assets/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0e1424">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PG X-Ray">
+<meta property="og:title" content="{{meta.title}}">
+<meta property="og:description" content="{{meta.description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:locale" content="{{og_locale}}">
+<meta property="og:locale:alternate" content="{{og_locale_alt}}">
+<meta property="og:image" content="{{og_image}}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{{meta.og_image_alt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{meta.title}}">
+<meta name="twitter:description" content="{{meta.description}}">
+<meta name="twitter:image" content="{{og_image}}">
+<link rel="stylesheet" href="{{root}}assets/site.css">
+<script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+<a class="skip" href="#main">{{meta.skip}}</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="{{root_lang}}"><img src="{{root}}assets/mark.svg" alt="" width="28" height="28"> PG X-Ray</a>
+    <nav aria-label="Main">
+      <a href="#features">{{nav.features}}</a>
+      <a href="#try">{{nav.try}}</a>
+      <a href="#install">{{nav.install}}</a>
+      <a href="#docs">{{nav.docs}}</a>
+      <a class="lang" href="{{other_lang_href}}" hreflang="{{other_lang}}" lang="{{other_lang}}" aria-label="{{nav.other_lang_label}}">{{nav.other_lang}}</a>
+      <a class="gh" href="https://github.com/pg-xray/pg-xray" aria-label="GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">{{hero.eyebrow}}</p>
+    <h1>{{hero.title}}</h1>
+    <p class="lead">{{hero.lead}}</p>
+    <p class="cta">
+      <a class="btn primary" href="#try">{{hero.cta_try}}</a>
+      <a class="btn ghost" href="https://github.com/pg-xray/pg-xray">{{hero.cta_github}}</a>
+    </p>
+    <p class="facts">{{hero.facts}}</p>
+  </div>
+</section>
+
+<section class="shot-band">
+  <div class="wrap">
+    <figure class="shot">
+      <img src="{{root}}assets/hero.webp" width="1280" height="800" alt="{{shot.alt}}" fetchpriority="high">
+      <figcaption>{{shot.caption}}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="features" class="band">
+  <div class="wrap">
+    <h2>{{features.title}}</h2>
+    <ul class="grid">
+      <li><h3>{{features.lock_t}}</h3><p>{{features.lock_d}}</p></li>
+      <li><h3>{{features.wait_t}}</h3><p>{{features.wait_d}}</p></li>
+      <li><h3>{{features.replay_t}}</h3><p>{{features.replay_d}}</p></li>
+      <li><h3>{{features.alerts_t}}</h3><p>{{features.alerts_d}}</p></li>
+      <li><h3>{{features.managed_t}}</h3><p>{{features.managed_d}}</p></li>
+      <li><h3>{{features.private_t}}</h3><p>{{features.private_d}}</p></li>
+    </ul>
+    <p class="questions">{{features.questions}}</p>
+  </div>
+</section>
+
+<section id="video" class="band alt">
+  <div class="wrap narrow">
+    <h2>{{video.title}}</h2>
+    <p>{{video.lead}}</p>
+    <video controls muted loop playsinline preload="none" poster="{{root}}assets/hero.webp" width="1280" height="800" aria-label="{{video.label}}">
+      <source src="{{root}}assets/demo.mp4" type="video/mp4">
+      <p>{{video.fallback}}</p>
+    </video>
+  </div>
+</section>
+
+<section id="try" class="band">
+  <div class="wrap narrow">
+    <h2>{{try.title}}</h2>
+    <p>{{try.lead}}</p>
+<pre class="code"><code>git clone https://github.com/pg-xray/pg-xray &amp;&amp; cd pg-xray
+docker compose -f docker/compose.yaml up -d --wait
+docker compose -f docker/compose.yaml logs pg-xray | grep "setup code"</code></pre>
+    <p>{{try.step2}}</p>
+<pre class="code"><code>docker compose -f docker/compose.yaml exec db pg-xray-load lock</code></pre>
+    <p class="note">{{try.note}}</p>
+  </div>
+</section>
+
+<section id="install" class="band alt">
+  <div class="wrap narrow">
+    <h2>{{install.title}}</h2>
+    <p>{{install.lead}}</p>
+    <h3>{{install.ext_t}}</h3>
+    <p>{{install.ext_d}}</p>
+<pre class="code"><code>curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- extension</code></pre>
+    <h3>{{install.srv_t}}</h3>
+    <p>{{install.srv_d}}</p>
+<pre class="code"><code>curl -fsSL https://raw.githubusercontent.com/pg-xray/pg-xray/main/install.sh | sudo sh -s -- server</code></pre>
+    <p class="note">{{install.platforms}}</p>
+    <p>{{install.next}}</p>
+  </div>
+</section>
+
+<section id="managed" class="band">
+  <div class="wrap narrow">
+    <h2>{{managed.title}}</h2>
+    <p>{{managed.lead}}</p>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">{{managed.col_with}}</th><th scope="col">{{managed.col_without}}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{{managed.row1}}</th><td>{{managed.row1_with}}</td><td>{{managed.row1_without}}</td></tr>
+          <tr><th scope="row">{{managed.row2}}</th><td>{{managed.yes}}</td><td>{{managed.yes}}</td></tr>
+          <tr><th scope="row">{{managed.row3}}</th><td>{{managed.yes}}</td><td>{{managed.no}}</td></tr>
+          <tr><th scope="row">{{managed.row4}}</th><td>{{managed.yes}}</td><td>{{managed.no}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="docs" class="band alt">
+  <div class="wrap narrow">
+    <h2>{{docs.title}}</h2>
+    <p>{{docs.lead}}</p>
+    <ul class="docs">
+      <li><a href="https://github.com/pg-xray/pg-xray/blob/main/server/docs/install.md">{{docs.install_t}}</a><span>{{docs.install_d}}</span></li>
+      <li><a href="https://github.com/pg-xray/pg-xray/blob/main/server/docs/guide.md">{{docs.guide_t}}</a><span>{{docs.guide_d}}</span></li>
+      <li><a href="https://github.com/pg-xray/pg-xray/blob/main/server/docs/operations.md">{{docs.ops_t}}</a><span>{{docs.ops_d}}</span></li>
+      <li><a href="https://github.com/pg-xray/pg-xray/blob/main/server/docs/troubleshooting.md">{{docs.trouble_t}}</a><span>{{docs.trouble_d}}</span></li>
+      <li><a href="https://github.com/pg-xray/pg-xray/blob/main/extension/README.md">{{docs.ext_t}}</a><span>{{docs.ext_d}}</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="links">
+      <a href="https://github.com/pg-xray/pg-xray">GitHub</a>
+      <a href="https://github.com/pg-xray/pg-xray/releases">{{footer.releases}}</a>
+      <a href="https://github.com/pg-xray/pg-xray/issues">{{footer.issues}}</a>
+      <a href="{{other_lang_href}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{nav.other_lang}}</a>
+    </p>
+    <p>{{footer.license}}</p>
+    <p class="small">{{footer.trademark}}</p>
+  </div>
+</footer>
+
+<script>window.PGX_UI={copy:"{{ui.copy}}",copied:"{{ui.copied}}"};</script>
+<script src="{{root}}assets/site.js" defer></script>
+</body>
+</html>
