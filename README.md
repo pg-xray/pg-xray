@@ -5,6 +5,8 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![PostgreSQL 15 to 19](https://img.shields.io/badge/PostgreSQL-15%20to%2019-336791)
 
+**Website:** [pg-xray.github.io/pg-xray](https://pg-xray.github.io/pg-xray/) (English, [한국어](https://pg-xray.github.io/pg-xray/ko/))
+
 ![PG X-Ray: the dashboard, nodes and session analysis while pgbench and a lock scenario run](server/docs/images/demo.gif)
 
 PG X-Ray is a self-hosted PostgreSQL monitor for the moment the database is slow and you need to know why. It samples what every session is waiting on (CPU, I/O, locks, WAL and more), names the bottleneck right now, and for lock waits follows the chain to the session at the front that is blocking the rest.

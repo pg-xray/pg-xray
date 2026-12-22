@@ -1,5 +1,6 @@
 # Build output
 /dist/
+/_site/
 /server/target/
 /extension/target/
 /extension/out/
